@@ -19,6 +19,10 @@ def render_html(markup: str) -> None:
     st.markdown(compact, unsafe_allow_html=True)
 
 
+def render_question(text: str) -> None:
+    render_html(f'<div class="sm-question">{html.escape(text)}</div>')
+
+
 def inject_styles() -> None:
     css = CSS_PATH.read_text(encoding="utf-8")
     st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
