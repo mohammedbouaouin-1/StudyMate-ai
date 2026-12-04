@@ -4,7 +4,7 @@ import html
 import streamlit as st
 
 from app.navigation import go_to
-from app.styles import render_html
+from app.styles import render_html, render_stat_strip
 
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
@@ -43,22 +43,53 @@ def render_dashboard_view(
         note = "Vos dernières réponses restent dans le carnet."
         action, page = "Revoir mes fiches", "Fiches de révision"
 
-    render_html(
-        f'<div class="sm-notebook"><div class="sm-kicker">Sur le coin du bureau</div>'
-        f'<div class="sm-serif">{html.escape(headline)}</div>'
-        f'<p>{html.escape(note)}</p></div>'
-    )
-    if st.button(action, type="primary"):
-        go_to(page)
+    with st.container(border=False):
+        left, right = st.columns([2, 1])
+        with left:
+            render_html(
+                f'<div class="sm-notebook"><div class="sm-kicker">Aujourd’hui, sur le bureau</div>'
+                f'<div class="sm-serif">{html.escape(headline)}</div>'
+                f'<p>{html.escape(note)}</p></div>'
+            )
+            if st.button(action, type="primary", use_container_width=True):
+                go_to(page)
+        with right:
+            with st.container(border=True):
+                st.caption("UN MOMENT POUR SOI")
+                st.subheader("Une petite séance")
+                st.write("5, 10 ou 20 minutes. Une chose à la fois.")
+                if st.button("Préparer un rendez-vous", use_container_width=True):
+                    go_to("Rendez-vous")
 
-    cards = st.columns(4)
-    cards[0].metric("Cours", totals["documents"])
-    cards[1].metric("Score moyen", f"{overview.average_score:.1f} %" if overview.attempts_count else "—")
-    cards[2].metric("Sessions", overview.attempts_count)
-    cards[3].metric("À revoir", overview.to_review_count)
+    render_stat_strip([
+        ("Cours", str(totals["documents"]), "Dans la bibliothèque"),
+        ("Score moyen", f"{overview.average_score:.0f} %" if overview.attempts_count else "—", "Sur vos quiz"),
+        ("Sessions", str(overview.attempts_count), "Pages déjà tournées"),
+        ("À revoir", str(overview.to_review_count), "Notions à reprendre"),
+    ])
 
     if not totals["documents"]:
-        st.info("Importez un PDF, TXT ou Markdown pour démarrer.")
+        st.caption("Un PDF, un TXT ou un Markdown suffit pour commencer.")
+
+    st.subheader("À portée de main")
+    actions = [
+        ("01", "Sans les notes", "Retrouvez ce que vous savez déjà.", "Générer un quiz", "Créer un quiz"),
+        ("02", "Un doute ?", "Revenez au passage qui vous échappe.", "Tuteur IA", "Poser une question"),
+        ("03", "Cartes de poche", "Testez votre souvenir, une fiche à la fois.", "Fiches de révision", "Ouvrir les fiches"),
+        ("04", "À noter", "Repérez les prochaines révisions.", "Planning", "Voir mon planning"),
+    ]
+    for start in range(0, len(actions), 2):
+        for column, (number, label, description, page, button) in zip(st.columns(2), actions[start:start + 2], strict=True):
+            with column, st.container(border=True):
+                render_html(
+                    f'<div class="sm-quick"><span class="sm-quick-index">{number}</span>'
+                    f'<div><div class="sm-quick-title">{label}</div>'
+                    f'<div class="sm-quick-description">{description}</div></div></div>'
+                )
+                if st.button(button, key=f"dashboard_{page}", use_container_width=True):
+                    go_to(page)
+
+    if not totals["documents"]:
         return
 
     pending_errors = sum(not item.resolved for item in NotebookRepository(doc_repo.db).list_mistakes())
@@ -68,35 +99,15 @@ def render_dashboard_view(
             if st.button("Ouvrir mon carnet d’erreurs"):
                 go_to("Carnet d’erreurs")
 
-    with st.container(border=True):
-        st.write("Un moment entre deux cours ?")
-        st.caption("Cinq minutes peuvent suffire pour reprendre quelques fiches oubliées.")
-        if st.button("Préparer un rendez-vous"):
-            go_to("Rendez-vous")
-
-    st.subheader("À portée de main")
-    actions = [
-        ("Sans les notes", "Essayez de restituer un chapitre.", "Générer un quiz"),
-        ("Un doute ?", "Retournez au passage qui vous pose problème.", "Tuteur IA"),
-        ("Cartes de poche", "Retournez une fiche, puis jugez votre souvenir.", "Fiches de révision"),
-        ("À noter", "Retrouvez vos prochains rendez-vous.", "Planning"),
-    ]
-    for column, (label, description, page) in zip(st.columns(len(actions)), actions, strict=True):
-        with column, st.container(border=True):
-            st.write(label)
-            st.caption(description)
-            if st.button("Y aller", key=f"dashboard_{page}", use_container_width=True):
-                go_to(page)
-
-    left, right = st.columns([3, 2], gap="large")
+    left, right = st.columns(2, gap="medium")
     with left:
         st.subheader("À reprendre dans les marges")
         if not recommendations:
             st.info("Les recommandations apparaîtront après l'ajout de notions.")
         for recommendation in recommendations:
             with st.container(border=True):
-                st.text(recommendation.topic_name)
-                st.text(recommendation.reason)
+                st.markdown(f"**{html.escape(recommendation.topic_name)}**")
+                st.caption(recommendation.reason)
                 st.caption(f"Niveau : {recommendation.suggested_difficulty}")
                 if st.button("Réviser cette notion", key=f"revise_{recommendation.topic_id}"):
                     for doc in doc_repo.list_documents():
