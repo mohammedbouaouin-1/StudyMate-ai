@@ -31,7 +31,7 @@ class AttemptCorrectionResult:
 class QuizService:
     def __init__(
         self,
-        llm_provider: BaseLLMProvider,
+        llm_provider: BaseLLMProvider | None,
         doc_repo: DocumentRepository,
         quiz_repo: QuizRepository,
         attempt_repo: AttemptRepository | None = None,
@@ -52,6 +52,8 @@ class QuizService:
         question_type: QuestionType = "qcm",
         focus_query: str | None = None,
     ) -> QuizGenerationResult:
+        if self.llm_provider is None:
+            raise ValueError("Un fournisseur IA est nécessaire pour générer un quiz.")
         if not 1 <= num_questions <= 20:
             raise ValueError("Choisissez entre 1 et 20 questions.")
         focus_query = (focus_query or "").strip()
@@ -95,13 +97,14 @@ class QuizService:
         )
 
         validated_questions = self._post_validate_questions(
-            questions=payload.questions[:num_questions],
+            questions=payload.questions,
             allowed_topics=topic_names,
             expected_type=question_type,
-        )
+        )[:num_questions]
 
         parameters: dict[str, object] = {
-            "num_questions": num_questions,
+            "num_questions": len(validated_questions),
+            "requested_questions": num_questions,
             "difficulty": difficulty,
             "question_type": question_type,
             "section_id": section_id,
@@ -148,6 +151,8 @@ class QuizService:
 
         for question in questions:
             student_answer = answers_by_question_id[question.id].strip()
+            if student_answer not in [choice.strip() for choice in question.choices]:
+                raise ValueError("Une réponse ne correspond pas aux choix proposés.")
             is_correct = student_answer == question.correct_answer.strip()
             if is_correct:
                 correct_count += 1
