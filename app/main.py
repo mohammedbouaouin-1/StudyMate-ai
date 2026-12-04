@@ -12,6 +12,7 @@ from app.views.analytics import render_analytics_view
 from app.views.courses import render_courses_view
 from app.views.dashboard import render_dashboard_view
 from app.views.flashcards import render_flashcards_view
+from app.views.planning import render_planning_view
 from app.views.quiz import render_quiz_generator, render_quiz_runner
 from app.views.tutor import render_tutor_view
 from src.config import Settings, get_settings
@@ -38,7 +39,7 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Importez vos PDF ou notes, parcourez les chapitres et affinez vos notions.",
     ),
     "Tuteur IA": (
-        "RAG · Recherche sémantique",
+        "RAG · Recherche lexicale",
         "Tuteur de cours",
         "Posez vos questions librement et obtenez des réponses sourcées dans vos supports.",
     ),
@@ -56,6 +57,11 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Mémorisation",
         "Fiches de révision",
         "Révisez en mode recto / verso à partir des questions déjà enregistrées.",
+    ),
+    "Planning": (
+        "Organisation",
+        "Mon planning de révision",
+        "Retrouvez les notions et fiches à revoir cette semaine.",
     ),
     "Suivi & ML": (
         "Analytique",
@@ -143,6 +149,8 @@ def main() -> None:
         render_quiz_runner(settings, doc_repo, quiz_repo, attempt_repo)
     elif current_page == "Fiches de révision":
         render_flashcards_view(doc_repo, quiz_repo)
+    elif current_page == "Planning":
+        render_planning_view(doc_repo, quiz_repo, analytics_service)
     elif current_page == "Suivi & ML":
         render_analytics_view(
             settings, doc_repo, quiz_repo, attempt_repo, analytics_service, recommender
