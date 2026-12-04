@@ -7,7 +7,6 @@ import streamlit as st
 from app.navigation import go_to
 from app.course_labels import document_labels
 from app.styles import render_html
-from src.config import Settings
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
@@ -15,7 +14,6 @@ from src.services.quiz_service import AttemptCorrectionResult, QuizService
 
 
 def render_quiz_runner(
-    settings: Settings,
     doc_repo: DocumentRepository,
     quiz_repo: QuizRepository,
     attempt_repo: AttemptRepository,
@@ -86,9 +84,10 @@ def render_quiz_runner(
     session = st.session_state.setdefault(session_key, {
         "position": 0, "answers": {}, "started": time.monotonic(), "correction": None,
     })
-    if session["correction"] is not None:
-        _render_correction(session["correction"])
-        if session["correction"].correct_answers < session["correction"].total_questions:
+    correction = session["correction"]
+    if correction is not None:
+        _render_correction(correction)
+        if correction.correct_answers < correction.total_questions:
             if st.button("Retrouver mes erreurs dans le carnet"):
                 go_to("Carnet d’erreurs")
         if st.button("Refaire ce quiz", key=f"retake_{selected_quiz_id}"):
