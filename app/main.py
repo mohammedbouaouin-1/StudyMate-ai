@@ -8,8 +8,11 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from app.navigation import PAGES, render_sidebar
+from app.navigation import PAGES, render_sidebar, render_section_menu
 from app.views.analytics import render_analytics_view
+from app.views.exam import render_exam_view
+from app.views.written_practice import render_written_practice
+from app.views.weekly_review import render_weekly_review
 from app.views.courses import render_courses_view
 from app.views.dashboard import render_dashboard_view
 from app.views.flashcards import render_flashcards_view
@@ -21,7 +24,7 @@ from app.views.quiz_runner import render_quiz_runner
 from app.views.revision_session import render_revision_session
 from app.views.settings import render_settings_view
 from app.views.tutor import render_tutor_view
-from src.config import Settings, get_settings
+from src.config import get_settings
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.database import Database
 from src.repository.document_repository import DocumentRepository
@@ -33,15 +36,6 @@ from src.services.document_service import DocumentService
 from src.services.recommendation_service import RecommendationService
 
 st.set_page_config(page_title="StudyMate AI", layout="wide")
-
-
-def _active_model_name(settings: Settings) -> str | None:
-    provider = settings.llm_provider.strip().lower()
-    if provider == "gemini":
-        return settings.gemini_model
-    if provider == "ollama":
-        return settings.ollama_model
-    return None
 
 
 def main() -> None:
@@ -65,24 +59,15 @@ def main() -> None:
 
     current_page: str = st.session_state["current_page"]
 
-    render_sidebar(current_page, doc_repo.count_totals(), attempt_repo.count_attempts())
-
-    kicker, title, subtitle = PAGES[current_page]
-    st.caption(kicker)
-    st.title(title)
-    st.write(subtitle)
-    model = _active_model_name(settings)
-    if settings.llm_provider == "mock":
-        st.caption("Mode démonstration")
-    else:
-        st.caption(f"Fournisseur : {settings.llm_provider} · {model or 'non configuré'}")
-    st.divider()
+    render_sidebar(current_page)
+    render_section_menu(current_page)
+    st.title(current_page)
 
     if settings.llm_provider.strip().lower() == "gemini" and current_page in {"Tuteur IA", "Générer un quiz", "Mes cours", "Suivi & ML"}:
         st.caption("Confidentialité : les extraits nécessaires à la génération IA sont envoyés à Google Gemini.")
 
     if current_page == "Accueil":
-        render_dashboard_view(doc_repo, attempt_repo, analytics_service, recommender)
+        render_dashboard_view(doc_repo, analytics_service, recommender)
     elif current_page == "Mes cours":
         render_courses_view(
             settings, doc_service, content_service, doc_repo, settings.max_file_size_mb
@@ -107,6 +92,12 @@ def main() -> None:
         render_analytics_view(
             settings, doc_repo, quiz_repo, attempt_repo, analytics_service, recommender
         )
+    elif current_page == "Examen blanc":
+        render_exam_view(doc_repo, quiz_repo)
+    elif current_page == "Réponse libre":
+        render_written_practice(doc_repo, quiz_repo)
+    elif current_page == "Bilan hebdomadaire":
+        render_weekly_review(attempt_repo)
     elif current_page == "Paramètres":
         render_settings_view(settings)
 
