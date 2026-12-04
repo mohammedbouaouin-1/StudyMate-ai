@@ -36,9 +36,31 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("page", [
     "Accueil", "Mes cours", "Tuteur IA", "Générer un quiz",
-    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML",
+    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres",
 ])
 def test_page_renders(app, page):
     app.session_state["current_page"] = page
     app.run()
     assert not app.exception
+
+
+def test_quiz_answer_and_correction(app):
+    app.session_state["current_page"] = "Passer un quiz"
+    app.run()
+    assert not app.exception
+    app.radio[0].set_value("Vrai").run()
+    button = next(button for button in app.button if button.label == "Terminer et corriger")
+    assert not button.disabled
+    button.click().run()
+    assert not app.exception
+    assert any(button.label == "Refaire ce quiz" for button in app.button)
+
+
+def test_flashcard_rating(app):
+    app.session_state["current_page"] = "Fiches de révision"
+    app.run()
+    next(button for button in app.button if button.label == "Révéler").click().run()
+    assert not app.exception
+    next(button for button in app.button if button.label == "Bien retenue").click().run()
+    assert not app.exception
+    assert any("Toutes les fiches sont à jour" in message.value for message in app.success)
