@@ -12,10 +12,10 @@ STATUS_LABELS = {
 }
 
 STATUS_COLORS = {
-    "non_evaluee": "#E0D1BF",
-    "a_revoir": "#B65C47",
-    "en_progression": "#C49A70",
-    "plutot_maitrisee": "#77927B",
+    "non_evaluee": "#E8DFC9",
+    "a_revoir": "#B66A50",
+    "en_progression": "#E6BB59",
+    "plutot_maitrisee": "#86A080",
 }
 
 
@@ -54,12 +54,12 @@ def build_knowledge_map(
     if not total:
         return []
 
-    nodes = [KnowledgeNode("course", "", course_name, total, "#805236",
+    nodes = [KnowledgeNode("course", "", course_name, total, "#D8AD52",
                            f"{total} notion(s)")]
     for section_id, group in groups.items():
         parent = f"section_{section_id}" if section_id is not None else "section_unassigned"
         title = section_by_id[section_id].title if section_id is not None else "Sans chapitre associé"
-        nodes.append(KnowledgeNode(parent, "course", title, len(group), "#D0B296",
+        nodes.append(KnowledgeNode(parent, "course", title, len(group), "#F1D79B",
                                    f"{len(group)} notion(s)"))
         for topic, result, status in group:
             detail = STATUS_LABELS[status]
