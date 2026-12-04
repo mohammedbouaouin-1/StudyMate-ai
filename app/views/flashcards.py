@@ -60,13 +60,13 @@ def render_flashcards_view(
     review = reviews.get(card.id)
     st.progress((position + 1) / len(order), text=f"Fiche {position + 1} sur {len(order)}")
     with st.container(border=True):
-        st.caption(f"{card.topic_name} · {card.difficulty}")
+        st.caption(f"Recto · {card.topic_name} · {card.difficulty}")
         st.text(card.statement)
         if review:
             st.caption(f"Prochaine échéance : {review.due_date:%d/%m/%Y}")
         if state["revealed"]:
             st.divider()
-            st.caption("Réponse")
+            st.caption("Verso · Ce qu’il fallait retrouver")
             st.text(card.correct_answer)
             st.write(card.explanation)
             if card.source_excerpt:
@@ -89,8 +89,8 @@ def render_flashcards_view(
         st.rerun()
 
     if state["revealed"]:
-        st.subheader("Avez-vous retrouvé la réponse ?")
-        st.caption("Votre auto-évaluation détermine la prochaine date de révision.")
+        st.subheader("Qu’aviez-vous en tête avant de retourner la fiche ?")
+        st.caption("Jugez votre souvenir, pas la facilité de lire la réponse. La prochaine échéance en dépend.")
         options = [("À revoir", 1), ("Difficile", 3), ("Bien retenue", 5)]
         for column, (label, quality) in zip(st.columns(3), options, strict=True):
             if column.button(label, key=f"rate_{card.id}_{quality}", use_container_width=True):
