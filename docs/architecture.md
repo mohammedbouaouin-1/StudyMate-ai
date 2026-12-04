@@ -13,7 +13,7 @@
 
 | Je veux modifier… | Je commence par… |
 |---|---|
-| La couleur ou les espacements | `app/assets/studymate.css` |
+| Les couleurs | `.streamlit/config.toml` |
 | Les titres et le menu | `app/navigation.py` |
 | La génération des quiz | `src/services/quiz_service.py` |
 | Les consignes envoyées à l'IA | `src/services/llm_prompts.py` |
@@ -23,7 +23,7 @@
 | Les expériences ML | `src/ml/model.py` et `simulator.py` |
 | Les tables SQLite | `src/repository/database.py` |
 
-Les vues affichent les données et gèrent les interactions. Les services portent les calculs et les règles métier. Les repositories contiennent les requêtes SQL. `main.py` crée les objets nécessaires et appelle la vue active. Il n'y a pas de conteneur d'injection, de routeur complexe ni de couche réseau interne.
+Les vues affichent les données et gèrent les interactions avec les widgets natifs de Streamlit, sans HTML ni CSS personnalisé. Les services portent les calculs et les règles métier. Les repositories contiennent les requêtes SQL. `main.py` crée les objets nécessaires et appelle la vue active. Il n'y a pas de conteneur d'injection, de routeur complexe ni de couche réseau interne.
 
 ## Les outils et leurs limites
 
@@ -32,7 +32,7 @@ Les vues affichent les données et gèrent les interactions. Les services porten
 - Les notes personnelles sont locales. Une note vide efface l'annotation du chapitre. La suppression du cours efface ses données associées.
 - Les séances courtes proposent environ une fiche par minute : durée indicative, sans chronomètre imposé. Les auto-évaluations ne sont pas des notes de quiz.
 - Les échéances des fiches utilisent SM-2 ; le planning des notions est une heuristique distincte.
-- La carte des connaissances représente les liens cours–chapitre–notion enregistrés, et non des prérequis inférés. Les couleurs indiquent des résultats de quiz, pas une certitude sur la maîtrise.
+- La carte des connaissances représente les liens cours–chapitre–notion enregistrés, et non des prérequis inférés. Les chapitres sont dépliables ; les statuts textuels indiquent les résultats de quiz, pas une certitude sur la maîtrise.
 - Le projet est mono-utilisateur. Ne pas héberger publiquement sans isolation des données et authentification. Gemini reçoit les extraits nécessaires ; les notes privées ne lui sont pas envoyées automatiquement.
 
 ## Recherche RAG et qualité des quiz
