@@ -6,7 +6,7 @@ from src.config import Settings
 
 def render_settings_view(settings: Settings) -> None:
     provider = settings.llm_provider.strip().lower()
-    st.subheader("Assistant IA")
+    st.subheader("Votre assistant de travail")
     with st.container(border=True):
         if provider == "gemini":
             st.metric("Fournisseur", "Google Gemini")
@@ -30,11 +30,12 @@ def render_settings_view(settings: Settings) -> None:
         st.write("Cette version est conçue pour une utilisation personnelle, pas pour des comptes étudiants isolés.")
         st.caption("Ne publiez jamais votre fichier .env, vos clés API ou vos cours privés sur GitHub.")
 
-    st.subheader("Configurer StudyMate")
+    st.subheader("Les réglages du carnet")
     st.write("Modifiez le fichier .env à la racine du projet, puis redémarrez Streamlit.")
     st.code("LLM_PROVIDER=mock\nMAX_FILE_SIZE_MB=20", language="bash")
-    st.caption(f"Taille maximale des imports : {settings.max_file_size_mb} Mo")
-    st.caption(f"Taille maximale du contexte IA : {settings.max_context_chars:,} caractères")
+    left, right = st.columns(2)
+    left.metric("Taille des imports", f"{settings.max_file_size_mb} Mo")
+    right.metric("Contexte IA maximal", f"{settings.max_context_chars:,} car.")
     with st.expander("Comment démarrer ?"):
         st.write("1. Importez un cours ou chargez le cours d'exemple.")
         st.write("2. Générez un quiz et répondez aux questions.")
