@@ -1,10 +1,7 @@
 """Accueil : indicateurs, raccourcis et prochaines révisions."""
-import html
-
 import streamlit as st
 
 from app.navigation import go_to
-from app.styles import render_html, render_stat_strip
 
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
@@ -46,11 +43,8 @@ def render_dashboard_view(
     with st.container(border=True):
         left, right = st.columns([2, 1])
         with left:
-            render_html(
-                f'<div class="sm-notebook"><div class="sm-kicker">Aujourd’hui, sur le bureau</div>'
-                f'<div class="sm-serif">{html.escape(headline)}</div>'
-                f'<p>{html.escape(note)}</p></div>'
-            )
+            st.subheader(headline)
+            st.write(note)
             if st.button(action, type="primary", use_container_width=True):
                 go_to(page)
         with right:
@@ -58,32 +52,28 @@ def render_dashboard_view(
             if st.button("Préparer un rendez-vous", use_container_width=True):
                 go_to("Rendez-vous")
 
-    render_stat_strip([
-        ("Cours", str(totals["documents"]), "Dans la bibliothèque"),
-        ("Score moyen", f"{overview.average_score:.0f} %" if overview.attempts_count else "—", "Sur vos quiz"),
-        ("Sessions", str(overview.attempts_count), "Pages déjà tournées"),
-        ("À revoir", str(overview.to_review_count), "Notions à reprendre"),
-    ])
+    a, b, c, d = st.columns(4)
+    a.metric("Cours", totals["documents"])
+    b.metric("Score moyen", f"{overview.average_score:.0f} %" if overview.attempts_count else "—")
+    c.metric("Sessions", overview.attempts_count)
+    d.metric("À revoir", overview.to_review_count)
 
     if not totals["documents"]:
         st.caption("Un PDF, un TXT ou un Markdown suffit pour commencer.")
 
     st.subheader("À portée de main")
     actions = [
-        ("01", "Sans les notes", "Retrouvez ce que vous savez déjà.", "Générer un quiz", "Créer un quiz"),
-        ("02", "Un doute ?", "Revenez au passage qui vous échappe.", "Tuteur IA", "Poser une question"),
-        ("03", "Cartes de poche", "Testez votre souvenir, une fiche à la fois.", "Fiches de révision", "Ouvrir les fiches"),
-        ("04", "À noter", "Repérez les prochaines révisions.", "Planning", "Voir mon planning"),
+        ("Sans les notes", "Retrouvez ce que vous savez déjà.", "Générer un quiz", "Créer un quiz"),
+        ("Un doute ?", "Revenez au passage qui vous échappe.", "Tuteur IA", "Poser une question"),
+        ("Cartes de poche", "Testez votre souvenir, une fiche à la fois.", "Fiches de révision", "Ouvrir les fiches"),
+        ("À noter", "Repérez les prochaines révisions.", "Planning", "Voir mon planning"),
     ]
     for start in range(0, len(actions), 2):
         columns = st.columns(2)
-        for column, (number, label, description, page, button) in zip(columns, actions[start:start + 2]):
+        for column, (label, description, page, button) in zip(columns, actions[start:start + 2]):
             with column, st.container(border=True):
-                render_html(
-                    f'<div class="sm-quick"><span class="sm-quick-index">{number}</span>'
-                    f'<div><div class="sm-quick-title">{label}</div>'
-                    f'<div class="sm-quick-description">{description}</div></div></div>'
-                )
+                st.subheader(label)
+                st.caption(description)
                 if st.button(button, key=f"dashboard_{page}", use_container_width=True):
                     go_to(page)
 
@@ -104,7 +94,7 @@ def render_dashboard_view(
             st.info("Les recommandations apparaîtront après l'ajout de notions.")
         for recommendation in recommendations:
             with st.container(border=True):
-                render_html(f"<strong>{html.escape(recommendation.topic_name)}</strong>")
+                st.text(recommendation.topic_name)
                 st.caption(recommendation.reason)
                 st.caption(f"Niveau : {recommendation.suggested_difficulty}")
                 if st.button("Réviser cette notion", key=f"revise_{recommendation.topic_id}"):
