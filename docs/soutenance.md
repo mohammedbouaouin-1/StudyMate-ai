@@ -12,7 +12,7 @@ Ce guide est une trame de travail à adapter aux consignes du professeur. Il dis
 | 1 min | Révision | Ratures, fiches, planning et rendez-vous. |
 | 1 min | Conception | Architecture et base de données. |
 | 2 min | Algorithmes | RAG, recommandation, SM-2 et protocole ML. |
-| 1 min | Évaluation | Tests, résultats RAG et ML, contrôle navigateur. |
+| 1 min | Évaluation | Tests Python et résultats RAG et ML. |
 | 1 min | Limites et perspectives | OCR, évaluation humaine, isolation des utilisateurs. |
 
 ### Introduction possible, à reformuler avec vos mots
@@ -81,7 +81,7 @@ Ne pas commencer par lire tous les fichiers ligne par ligne. Suivre d'abord un p
 | src/services/knowledge_map.py | Hiérarchie réelle du cours. |
 | src/ml/simulator.py | Génération des observations synthétiques. |
 | src/ml/model.py | Baseline, régression logistique, forêt, métriques. |
-| scripts/ | Bancs d'évaluation et contrôle navigateur. |
+| scripts/ | Bancs d'évaluation RAG et ML. |
 | tests/ | Vérifications unitaires et parcours Streamlit. |
 
 ## 3. Questions possibles du professeur
@@ -135,7 +135,7 @@ La régression logistique a été choisie avant le test, notamment pour son inte
 Une capacité de discrimination modérée sur les observations simulées ; ce n'est ni une accuracy de 72,94 %, ni une probabilité de réussite d'un étudiant.
 
 **Quelles preuves avez-vous du fonctionnement ?**  
-Sur le commit b017925, 83 tests passent, le contrôle Ruff sélectionné passe, et les 12 pages sont parcourues dans Chromium. Le petit banc RAG et le laboratoire ML sont reproductibles. Cela ne certifie ni l'efficacité pédagogique réelle, ni l'absence de défaut visuel.
+La version fonctionnelle de référence a passé 91 tests Python. Le banc RAG et le laboratoire ML sont reproductibles. Ces résultats ne certifient ni l’efficacité pédagogique réelle, ni l’absence de défaut visuel.
 
 **Quelles sont les limites principales ?**  
 Pas d'OCR, recherche lexicale, qualité des réponses générées non certifiée, expérimentation ML simulée, stockage mono-utilisateur, et état de certaines séances conservé en mémoire. Les appels externes nécessitent une configuration valide.
@@ -149,7 +149,6 @@ Construire un corpus annoté de vrais cours et évaluer les réponses à l'aide 
 - [Algorithmes et résultats](algorithmes.md)
 - [Architecture et parcours des données](architecture.md)
 - [Tests GitHub Actions](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592542)
-- [Contrôle navigateur et artefacts](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592367)
 
 ## 5. Avant la présentation
 
