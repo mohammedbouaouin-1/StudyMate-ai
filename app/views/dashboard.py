@@ -43,7 +43,7 @@ def render_dashboard_view(
         note = "Vos dernières réponses restent dans le carnet."
         action, page = "Revoir mes fiches", "Fiches de révision"
 
-    with st.container(border=False):
+    with st.container(border=True):
         left, right = st.columns([2, 1])
         with left:
             render_html(
@@ -54,12 +54,9 @@ def render_dashboard_view(
             if st.button(action, type="primary", use_container_width=True):
                 go_to(page)
         with right:
-            with st.container(border=True):
-                st.caption("UN MOMENT POUR SOI")
-                st.subheader("Une petite séance")
-                st.write("5, 10 ou 20 minutes. Une chose à la fois.")
-                if st.button("Préparer un rendez-vous", use_container_width=True):
-                    go_to("Rendez-vous")
+            render_html('<div class="sm-desk-note"><span class="sm-kicker">Un moment pour soi</span><h3>Une petite séance</h3><p>5, 10 ou 20 minutes. Une chose à la fois.</p></div>')
+            if st.button("Préparer un rendez-vous", use_container_width=True):
+                go_to("Rendez-vous")
 
     render_stat_strip([
         ("Cours", str(totals["documents"]), "Dans la bibliothèque"),
@@ -106,7 +103,7 @@ def render_dashboard_view(
             st.info("Les recommandations apparaîtront après l'ajout de notions.")
         for recommendation in recommendations:
             with st.container(border=True):
-                st.markdown(f"**{html.escape(recommendation.topic_name)}**")
+                render_html(f"<strong>{html.escape(recommendation.topic_name)}</strong>")
                 st.caption(recommendation.reason)
                 st.caption(f"Niveau : {recommendation.suggested_difficulty}")
                 if st.button("Réviser cette notion", key=f"revise_{recommendation.topic_id}"):
