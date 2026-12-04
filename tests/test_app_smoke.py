@@ -36,7 +36,7 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("page", [
     "Accueil", "Mes cours", "Tuteur IA", "Générer un quiz",
-    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs", "Rendez-vous",
+    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs", "Rendez-vous", "Fil des connaissances",
 ])
 def test_page_renders(app, page):
     app.session_state["current_page"] = page
@@ -93,3 +93,15 @@ def test_short_revision_session(app):
     next(button for button in app.button if button.label == "Bien retenue").click().run()
     assert not app.exception
     assert any(button.label == "Un autre rendez-vous" for button in app.button)
+
+
+def test_knowledge_map_opens_targeted_quiz(app, monkeypatch):
+    db = Database(Path(__import__("os").environ["DATABASE_PATH"]))
+    with db.connect() as conn:
+        conn.execute("INSERT INTO topics(document_id, section_id, name) VALUES (1, 1, 'Listes')")
+    app.session_state["current_page"] = "Fil des connaissances"
+    app.run()
+    assert not app.exception
+    next(button for button in app.button if button.label == "Travailler cette notion").click().run()
+    assert not app.exception
+    assert app.session_state["current_page"] == "Générer un quiz"
