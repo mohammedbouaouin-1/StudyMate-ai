@@ -55,6 +55,9 @@ StudyMate-ai/
 │       ├── knowledge_map.py
 │       ├── analytics.py
 │       ├── ml_lab.py
+│       ├── exam.py
+│       ├── written_practice.py
+│       ├── weekly_review.py
 │       └── settings.py
 ├── .streamlit/config.toml      # Thème natif
 ├── src/
@@ -67,21 +70,9 @@ StudyMate-ai/
 ├── notebooks/                  # Expérimentation
 ├── tests/
 ├── data/sample_course.md
-├── docs/
-│   ├── architecture.md
-│   ├── conception.md
-│   ├── algorithmes.md
-│   └── soutenance.md
 ├── requirements.txt
 └── .env.example
 ```
-
-## Comprendre et présenter le projet
-
-- [Architecture et parcours des données](docs/architecture.md)
-- [Conception : cas d'utilisation, classes, séquences et modèle relationnel](docs/conception.md)
-- [Algorithmes, exemples de calcul et résultats](docs/algorithmes.md)
-- [Soutenance : démonstration, lecture du code et questions](docs/soutenance.md)
 
 La validation repose sur les tests Python et les bancs d’évaluation RAG et ML. Sur la version fonctionnelle de référence, 91 tests Python ont réussi. Les appels IA réels restent à vérifier.
 
