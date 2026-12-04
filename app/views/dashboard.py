@@ -127,6 +127,8 @@ def render_dashboard_view(
             st.caption(f"{len(evaluated)} notion(s) évaluée(s) sur {len(topics)}")
             if st.button("Voir mes statistiques"):
                 go_to("Suivi & ML")
+            if st.button("Explorer le fil des connaissances"):
+                go_to("Fil des connaissances")
 
         st.subheader("Les pages déjà tournées")
         if not recent:
