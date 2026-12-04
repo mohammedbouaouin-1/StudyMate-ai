@@ -1,5 +1,5 @@
 from src.models.schemas import SectionSchema, TopicSchema, TopicStatsSchema
-from src.services.knowledge_map import STATUS_COLORS, build_knowledge_map
+from src.services.knowledge_map import build_knowledge_map
 
 
 def section(identifier, title):
@@ -17,7 +17,7 @@ def test_hierarchy_and_counts():
     assert by_id["section_1"].value == 2
     assert by_id["topic_1"].parent == "section_1"
     assert by_id["topic_3"].parent == "section_unassigned"
-    assert by_id["topic_3"].color == STATUS_COLORS["non_evaluee"]
+    assert by_id["topic_3"].detail == "Pas encore évaluée"
 
 
 def test_status_filter_and_real_results():
@@ -25,7 +25,7 @@ def test_status_filter_and_real_results():
                              correct_count=1, success_rate=0.2, status="a_revoir")]
     nodes = build_knowledge_map("Cours", [section(1, "Chapitre")], [topic(1, 1), topic(2, 1)], stats, "a_revoir")
     assert [node.id for node in nodes] == ["course", "section_1", "topic_1"]
-    assert nodes[-1].color == STATUS_COLORS["a_revoir"]
+    assert nodes[-1].detail.startswith("À reprendre")
     assert "1/5" in nodes[-1].detail
     assert nodes[0].value == 1
 
