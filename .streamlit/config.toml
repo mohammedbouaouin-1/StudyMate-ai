@@ -4,8 +4,8 @@ headless = true
 
 [theme]
 base = "light"
-primaryColor = "#805236"
-backgroundColor = "#F7F2EA"
-secondaryBackgroundColor = "#EFE5D7"
-textColor = "#33251E"
+primaryColor = "#A57927"
+backgroundColor = "#FFF9EF"
+secondaryBackgroundColor = "#F7EED9"
+textColor = "#352D22"
 font = "sans serif"
