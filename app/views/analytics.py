@@ -169,18 +169,18 @@ def render_analytics_view(
                 markers=True,
                 labels={"started_at": "Date", "score": "Score (%)"},
                 range_y=[0, 105],
-                color_discrete_sequence=["#3659C9"],
+                color_discrete_sequence=["#805236"],
             )
             fig_scores.update_traces(
-                fillcolor="rgba(54, 89, 201, 0.12)",
+                fillcolor="rgba(128, 82, 54, 0.12)",
                 line={"width": 2.5},
                 marker={"size": 7},
             )
             fig_scores.update_layout(
-                font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
+                font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                yaxis={"gridcolor": "#DCE4F0"},
+                yaxis={"gridcolor": "#E0D1BF"},
                 xaxis={"showgrid": False},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
             )
@@ -200,17 +200,17 @@ def render_analytics_view(
                 color_discrete_map={
                     "Plutôt maîtrisée": "#2F6F56",
                     "En progression": "#C98A2E",
-                    "À revoir": "#3659C9",
+                    "À revoir": "#805236",
                     "Non évaluée": "#9A9288",
                 },
                 orientation="h",
                 range_x=[0, 100],
             )
             fig_topics.update_layout(
-                font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
+                font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                xaxis={"gridcolor": "#DCE4F0"},
+                xaxis={"gridcolor": "#E0D1BF"},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
                 legend_title_text="",
             )
@@ -325,10 +325,10 @@ def render_analytics_view(
                     color_discrete_sequence=["#2F6F56"],
                 )
                 fig_imp.update_layout(
-                    font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
+                    font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
                     plot_bgcolor="rgba(0,0,0,0)",
                     paper_bgcolor="rgba(0,0,0,0)",
-                    xaxis={"gridcolor": "#DCE4F0"},
+                    xaxis={"gridcolor": "#E0D1BF"},
                     yaxis={"autorange": "reversed"},
                     height=240,
                     margin={"l": 10, "r": 10, "t": 10, "b": 10},
