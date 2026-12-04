@@ -1,146 +1,81 @@
-import html
-
 import streamlit as st
 
-from app.styles import render_html
 from src.config import Settings
 from src.models.schemas import RAGAnswerPayload
 from src.repository.document_repository import DocumentRepository
 from src.services.llm_service import LLMError, create_llm_provider
-from src.services.retrieval_service import RetrievalService, RetrievedPassage
+from src.services.retrieval_service import RetrievalService
 
 
-def render_tutor_view(
-    settings: Settings,
-    doc_repo: DocumentRepository,
-) -> None:
-    documents = doc_repo.list_documents()
+def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
+    documents = {doc.id: doc.name for doc in doc_repo.list_documents() if doc.id is not None}
     if not documents:
-        st.info("Importez d'abord un cours dans « Mes cours » pour interroger le tuteur.")
+        st.info("Importez un cours pour commencer à discuter avec le tuteur.")
         return
 
-    counts: dict[str, int] = {}
-    for doc in documents:
-        counts[doc.name] = counts.get(doc.name, 0) + 1
-    doc_map = {
-        doc.id: f"#{doc.id} — {doc.name}" if counts[doc.name] > 1 else doc.name
-        for doc in documents
-        if doc.id is not None
-    }
+    if settings.llm_provider.strip().lower() == "mock":
+        st.warning("Mode démonstration : les réponses ne proviennent pas d'un véritable modèle IA.")
 
-    col_doc, col_clear = st.columns([4, 1])
-    with col_doc:
-        selected_doc_id = st.selectbox(
-            "Cours de référence",
-            options=list(doc_map.keys()),
-            format_func=lambda doc_id: doc_map[doc_id],
-            key="tutor_doc_select",
+    left, right = st.columns([4, 1])
+    with left:
+        doc_id = st.selectbox(
+            "Cours de référence", list(documents),
+            format_func=lambda identifier: f"#{identifier} — {documents[identifier]}",
         )
-
-    history_key = f"tutor_history_{selected_doc_id}"
-    if history_key not in st.session_state:
-        st.session_state[history_key] = []
-
-    with col_clear:
-        st.write("")
-        st.write("")
-        if st.button("Effacer", use_container_width=True, key=f"clear_tutor_{selected_doc_id}"):
-            st.session_state[history_key] = []
+    history_key = f"tutor_history_{doc_id}"
+    history = st.session_state.setdefault(history_key, [])
+    with right:
+        if st.button("Effacer", key=f"clear_tutor_{doc_id}"):
+            history.clear()
             st.rerun()
 
-    sections = doc_repo.get_sections(selected_doc_id)
+    sections = doc_repo.get_sections(doc_id)
     if not sections:
-        st.warning("Ce document ne contient aucune section exploitable.")
+        st.warning("Ce cours ne contient pas de texte exploitable.")
         return
 
-    with st.form(key=f"tutor_question_form_{selected_doc_id}", clear_on_submit=True):
-        question = st.text_input(
-            "Votre question sur le cours",
-            placeholder="Ex : Quelle est la différence entre sur-apprentissage et sous-apprentissage ?",
-        )
-        submitted = st.form_submit_button("Poser la question", type="primary")
+    if not history:
+        with st.chat_message("assistant"):
+            st.write("Bonjour ! Posez une question sur votre cours. Je chercherai les passages utiles.")
 
-    if submitted and question.strip():
+    question = st.chat_input("Posez votre question sur le cours", max_chars=2000)
+    if question and question.strip():
+        question = question.strip()
+        passages = RetrievalService().search(question, sections, top_k=3)
         try:
-            retriever = RetrievalService()
-            passages = retriever.search(query=question.strip(), sections=sections, top_k=3)
-            provider = create_llm_provider(settings)
-            passage_pairs = [(p.section_title, p.content) for p in passages]
-            with st.spinner(f"Recherche dans le cours et réponse via {provider.model_name}..."):
-                response = provider.answer_question(question=question.strip(), passages=passage_pairs)
-
-            st.session_state[history_key].insert(
-                0,
-                {
-                    "question": question.strip(),
-                    "response": response,
-                    "passages": passages,
-                },
-            )
+            if passages:
+                provider = create_llm_provider(settings)
+                with st.spinner("Recherche et préparation de la réponse…"):
+                    response = provider.answer_question(
+                        question=question,
+                        passages=[(p.section_title, p.content) for p in passages],
+                    )
+            else:
+                response = RAGAnswerPayload(
+                    answer="Je ne trouve aucun passage correspondant dans ce cours.",
+                    key_takeaway="Essayez une question plus précise ou sélectionnez un autre cours.",
+                    grounded=False,
+                )
+            history.insert(0, {"question": question, "response": response, "passages": passages})
         except (LLMError, ValueError) as exc:
             st.error(str(exc))
 
-    history = st.session_state[history_key]
-    if not history:
-        render_html(
-            """
-            <div class="sm-card-focus">
-                <div class="sm-kicker" style="margin-bottom:0.35rem;">Recherche sémantique locale</div>
-                <strong>Posez n'importe quelle question sur votre cours.</strong>
-                <div class="sm-meta" style="margin-top:0.35rem;">
-                    Le moteur TF-IDF retrouve automatiquement les chapitres les plus pertinents
-                    puis formule une explication sourcée uniquement dans vos documents.
-                </div>
-            </div>
-            """
-        )
-        return
-
-    for idx, entry in enumerate(history):
-        resp: RAGAnswerPayload = entry["response"]
-        passages: list[RetrievedPassage] = entry["passages"]
-
-        pill = (
-            '<span class="sm-pill sm-pill-sage">Ancré dans le cours</span>'
-            if resp.grounded
-            else '<span class="sm-pill sm-pill-ochre">Hors extrait</span>'
-        )
-        citations_text = ", ".join(resp.citations) if resp.citations else "Aucune section citée"
-
-        render_html(
-            f"""
-            <div class="sm-card">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; flex-wrap:wrap;">
-                    <strong class="sm-serif" style="font-size:1.1rem;">{html.escape(entry["question"])}</strong>
-                    {pill}
-                </div>
-                <div style="margin-top:0.65rem; line-height:1.55; color:#1F1D1A;">
-                    {html.escape(resp.answer)}
-                </div>
-                <div class="sm-excerpt" style="font-style:normal; border-left-color:#2F6F56;">
-                    <strong>À retenir :</strong> {html.escape(resp.key_takeaway)}
-                </div>
-                <div class="sm-meta" style="margin-top:0.55rem;">
-                    Sections citées : {html.escape(citations_text)}
-                </div>
-            </div>
-            """
-        )
-
-        with st.expander(f"Sources consultées (TF-IDF) — {len(passages)} extrait(s)", expanded=(idx == 0)):
-            for passage in passages:
-                pct = round(passage.score * 100.0, 1)
-                page_txt = ""
-                if passage.page_start and passage.page_end:
-                    page_txt = (
-                        f" · p. {passage.page_start}"
-                        if passage.page_start == passage.page_end
-                        else f" · p. {passage.page_start}-{passage.page_end}"
-                    )
-                st.markdown(
-                    f"**{passage.section_title}**{page_txt} — similarité TF-IDF : `{pct:.1f} %`"
-                )
-                preview = passage.content[:650]
-                if len(passage.content) > 650:
-                    preview += " [...]"
-                st.caption(preview)
+    for entry in reversed(history):
+        with st.chat_message("user"):
+            st.text(entry["question"])
+        with st.chat_message("assistant"):
+            response = entry["response"]
+            st.write(response.answer)
+            st.caption("À retenir : " + response.key_takeaway)
+            if not response.grounded:
+                st.warning("Réponse non confirmée par le cours.")
+            passages = entry["passages"]
+            if passages:
+                with st.expander(f"Passages retrouvés ({len(passages)})"):
+                    for passage in passages:
+                        st.text(passage.section_title)
+                        if passage.page_start is not None:
+                            st.caption(f"Page de début : {passage.page_start}")
+                        st.caption(f"Similarité lexicale : {passage.score:.1%}")
+                        st.text(passage.content[:900])
+                    st.caption("La similarité TF-IDF ne mesure pas la fiabilité de la réponse.")
