@@ -91,3 +91,29 @@ ruff check src app tests
 ### Limites
 
 Le mode mock sert à démontrer l'interface et ne fournit pas de véritables réponses IA. Les probabilités ML sont expérimentales et ne constituent pas une validation sur des étudiants réels. Le score TF-IDF mesure la similarité lexicale, pas la véracité d'une réponse. Les tests et le rendu en navigateur doivent être vérifiés avant fusion.
+
+## V2.1 — Révision active
+
+- Quiz question par question : navigation libre, réponses conservées dans la session, correction locale sans appel au modèle IA.
+- Flashcards : auto-évaluation après révélation, notes SM-2 (1, 3, 5) et échéances enregistrées dans SQLite.
+- Planning : charge hebdomadaire, filtres par cours et période, accès aux révisions et export CSV.
+- Le schéma SQLite ajoute la table `flashcard_reviews` au démarrage sans supprimer les tables existantes.
+
+### Comprendre le code
+
+| Module | Rôle |
+|---|---|
+| `app/views/quiz.py` | Interface et état du quiz |
+| `src/services/quiz_service.py` | Génération et correction |
+| `src/services/flashcard_review.py` | Calcul pur de l'intervalle SM-2 |
+| `src/repository/flashcard_repository.py` | Stockage des échéances |
+| `app/views/planning.py` | Vue hebdomadaire et navigation |
+
+### Vérification
+
+```powershell
+python -m compileall -q app src tests
+python -m pytest -v
+````
+
+GitHub Actions exécute automatiquement les tests sur Python 3.12. Les tests Streamlit AppTest vérifient la navigation et les erreurs d'exécution, pas le rendu visuel réel. Les sessions de quiz non terminées sont conservées en mémoire seulement. Les données SQLite restent locales et l'application n'est pas conçue pour plusieurs utilisateurs isolés.
