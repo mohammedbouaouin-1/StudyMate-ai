@@ -100,5 +100,6 @@ def render_flashcards_view(
                 st.session_state["flashcard_notice"] = f"Prochaine révision : {result.due_date:%d/%m/%Y}"
                 st.rerun()
 
-    if notice := st.session_state.pop("flashcard_notice", None):
+    notice = st.session_state.pop("flashcard_notice", None)
+    if notice:
         st.toast(notice)
