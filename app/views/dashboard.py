@@ -7,6 +7,7 @@ from app.styles import render_html
 
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
+from src.repository.notebook_repository import NotebookRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.recommendation_service import RecommendationService
 
@@ -63,6 +64,13 @@ def render_dashboard_view(
     if not totals["documents"]:
         st.info("Importez un PDF, TXT ou Markdown pour démarrer.")
         return
+
+    pending_errors = sum(not item.resolved for item in NotebookRepository(doc_repo.db).list_mistakes())
+    if pending_errors:
+        with st.container(border=True):
+            st.write(f"Il reste {pending_errors} question(s) à reprendre dans vos ratures.")
+            if st.button("Ouvrir mon carnet d’erreurs"):
+                go_to("Carnet d’erreurs")
 
     st.subheader("À portée de main")
     actions = [
