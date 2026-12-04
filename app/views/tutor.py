@@ -1,6 +1,7 @@
 import streamlit as st
 
 from src.config import Settings
+from src.services.context_selection import fit_rag_passages
 from src.models.schemas import RAGAnswerPayload
 from src.repository.document_repository import DocumentRepository
 from src.services.llm_service import LLMError, create_llm_provider
@@ -42,7 +43,9 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
     question = st.chat_input("Qu’est-ce qui vous pose problème dans ce cours ?", max_chars=2000)
     if question and question.strip():
         question = question.strip()
-        passages = RetrievalService().search(question, sections, top_k=3)
+        passages = fit_rag_passages(
+            RetrievalService().search(question, sections, top_k=3), settings.max_context_chars
+        )
         try:
             if passages:
                 provider = create_llm_provider(settings)
@@ -79,7 +82,7 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
                     for passage in passages:
                         st.text(passage.section_title)
                         if passage.page_start is not None:
-                            st.caption(f"Page de début : {passage.page_start}")
+                            st.caption(f"Section située aux pages {passage.page_start}–{passage.page_end or passage.page_start} (pas la page exacte du passage)")
                         st.caption(f"Similarité lexicale : {passage.score:.1%}")
-                        st.text(passage.content[:900])
+                        st.text(passage.content)
                     st.caption("La similarité TF-IDF ne mesure pas la fiabilité de la réponse.")
