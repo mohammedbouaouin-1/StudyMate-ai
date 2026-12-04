@@ -5,6 +5,7 @@ from src.models.schemas import RAGAnswerPayload
 from src.repository.document_repository import DocumentRepository
 from src.services.llm_service import LLMError, create_llm_provider
 from src.services.retrieval_service import RetrievalService
+from src.services.source_validation import validate_citations
 
 
 def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
@@ -46,10 +47,8 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
             if passages:
                 provider = create_llm_provider(settings)
                 with st.spinner("Recherche et préparation de la réponse…"):
-                    response = provider.answer_question(
-                        question=question,
-                        passages=[(p.section_title, p.content) for p in passages],
-                    )
+                    pairs = [(p.section_title, p.content) for p in passages]
+                    response = validate_citations(provider.answer_question(question, pairs), pairs)
             else:
                 response = RAGAnswerPayload(
                     answer="Je ne trouve aucun passage correspondant dans ce cours.",
@@ -57,6 +56,7 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
                     grounded=False,
                 )
             history.insert(0, {"question": question, "response": response, "passages": passages})
+            del history[30:]
         except (LLMError, ValueError) as exc:
             st.error(str(exc))
 
@@ -67,8 +67,12 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
             response = entry["response"]
             st.write(response.answer)
             st.caption("À retenir : " + response.key_takeaway)
+            if response.citations:
+                st.caption("Sections citées : " + ", ".join(response.citations))
             if not response.grounded:
                 st.warning("Réponse non confirmée par le cours.")
+            else:
+                st.caption("Références présentes dans le cours ; exactitude de la réponse non garantie.")
             passages = entry["passages"]
             if passages:
                 with st.expander(f"Passages retrouvés ({len(passages)})"):
