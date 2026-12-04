@@ -1,6 +1,7 @@
 """Le carnet d'erreurs : comprendre, puis retenter le quiz original."""
 import streamlit as st
 
+from app.navigation import go_to
 from src.repository.notebook_repository import NotebookRepository
 
 
@@ -48,5 +49,4 @@ def render_mistakes_view(repository: NotebookRepository) -> None:
                 st.session_state["retry_quiz"] = {
                     "doc_id": mistake.document_id, "quiz_id": mistake.quiz_id,
                 }
-                st.session_state["current_page"] = "Passer un quiz"
-                st.rerun()
+                go_to("Passer un quiz")
