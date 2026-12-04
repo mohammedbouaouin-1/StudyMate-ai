@@ -117,3 +117,16 @@ python -m pytest -v
 ````
 
 GitHub Actions exécute automatiquement les tests sur Python 3.12. Les tests Streamlit AppTest vérifient la navigation et les erreurs d'exécution, pas le rendu visuel réel. Les sessions de quiz non terminées sont conservées en mémoire seulement. Les données SQLite restent locales et l'application n'est pas conçue pour plusieurs utilisateurs isolés.
+
+## V2.2 — Fiabilité et confidentialité
+
+- Détection des imports identiques par SHA-256 et validation de la signature PDF.
+- Vérification des titres de sections cités et des extraits générés, sans garantie de vérité scientifique.
+- Page Paramètres : fournisseur IA, état de configuration et confidentialité. Aucun secret n'est affiché.
+- Meilleure lisibilité sur mobile et navigation clavier.
+- Tests supplémentaires sur les imports, les références et les parcours interactifs.
+- Workflow Interface StudyMate : vérification Chromium et captures disponibles dans les artefacts GitHub Actions. Playwright est utilisé uniquement dans la CI.
+
+### Architecture et soutenance
+
+L'interface Streamlit appelle les services Python, qui utilisent les repositories pour accéder à SQLite. TF-IDF est une recherche lexicale et non une preuve de vérité. Gemini et Ollama génèrent les réponses et quiz ; la correction des quiz reste déterministe et locale. Les prédictions ML proviennent d'une simulation, et SM-2 organise les échéances de flashcards. L'application est mono-utilisateur et n'est pas conçue pour un hébergement public multi-utilisateur sans authentification ni isolation des données.
