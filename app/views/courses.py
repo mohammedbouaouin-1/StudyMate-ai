@@ -22,10 +22,10 @@ def render_courses_view(
     doc_repo: DocumentRepository,
     max_file_size_mb: int,
 ) -> None:
-    if notice := st.session_state.pop("course_notice", None):
+    notice = st.session_state.pop("course_notice", None)
+    if notice:
         st.success(notice)
     _render_upload_section(doc_service, content_service, doc_repo, max_file_size_mb)
-    st.markdown("")
     _render_document_inspector(settings, doc_repo)
 
 
@@ -46,7 +46,7 @@ def _render_upload_section(
         )
 
         sample_path = Path(__file__).resolve().parents[2] / "data" / "sample_course.md"
-        col_import, col_sample = st.columns([2, 1])
+        col_import, col_sample = st.columns(2)
 
         with col_import:
             if uploaded is not None and st.button(
@@ -143,7 +143,7 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
     option_ids = list(doc_options.keys())
     default_index = option_ids.index(default_id) if default_id in option_ids else 0
 
-    col_select, col_delete = st.columns([4, 1])
+    col_select, col_delete = st.columns([3, 1], vertical_alignment="bottom")
     with col_select:
         selected_id = st.selectbox(
             "Cours sélectionné",
@@ -152,9 +152,7 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
             format_func=lambda doc_id: doc_options[doc_id],
         )
     with col_delete:
-        st.write("")
-        st.write("")
-        with st.popover("Supprimer"):
+        with st.popover("Supprimer", use_container_width=True):
             st.warning("Cette action efface aussi les quiz et résultats associés.")
             if st.button("Confirmer la suppression", key=f"delete_doc_{selected_id}"):
                 doc_repo.delete_document(selected_id, remove_file=True)
@@ -267,6 +265,7 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
 
 
 def _render_notes(repository: NotebookRepository, sections: list[SectionSchema], doc_id: int) -> None:
+    st.markdown("**Une page à vous, à côté du cours.**")
     st.caption("Écrivez avec vos propres mots : un exemple, une question à poser au professeur, un rappel pour plus tard. Ces notes restent locales.")
     by_id = {section.id: section for section in sections if section.id is not None}
     if not by_id:
