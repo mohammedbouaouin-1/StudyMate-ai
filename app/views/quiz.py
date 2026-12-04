@@ -2,6 +2,7 @@ import html
 
 import streamlit as st
 
+from app.navigation import go_to
 from app.course_labels import document_labels
 from app.styles import render_html
 from src.config import Settings
@@ -114,8 +115,7 @@ def render_quiz_generator(
         and st.session_state.get("last_generated_quiz_id") == active_qid
         and st.button("Passer ce quiz maintenant", type="primary")
     ):
-        st.session_state["current_page"] = "Passer un quiz"
-        st.rerun()
+        go_to("Passer un quiz")
 
     quizzes = quiz_repo.list_quizzes_for_document(selected_doc_id)
     if quizzes:
