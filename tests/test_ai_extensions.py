@@ -36,7 +36,8 @@ def test_retrieval_service_ranks_most_relevant_section_first() -> None:
     retriever = RetrievalService()
     results = retriever.search("Qu'est-ce que le sur-apprentissage et validation croisée ?", sections, top_k=2)
 
-    assert len(results) == 2
+    assert len(results) == 1
+    assert all(passage.score > 0 for passage in results)
     assert results[0].section_id == 2
     assert results[0].score > results[1].score
 
