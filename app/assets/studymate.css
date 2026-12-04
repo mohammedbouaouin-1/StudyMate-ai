@@ -474,3 +474,22 @@ h1, h2, h3, .sm-serif {
     .block-container { padding: 1rem .85rem 2rem; }
     .sm-title { font-size: 1.65rem; }
 }
+
+/* Les questions et extraits longs doivent rester lisibles sur petit écran. */
+[data-testid="stText"] pre, [data-testid="stText"] {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere;
+}
+[data-testid="stMetricLabel"] { white-space: normal; }
+.sm-card, .sm-card-focus, .sm-excerpt { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+    .sm-stat-cell { padding: .8rem; }
+    .sm-stat-value { font-size: 1.45rem; }
+    .sm-stat-note { font-size: .75rem; }
+    .sm-card, .sm-card-focus { padding: 1rem; }
+    .sm-header { gap: .75rem; margin-bottom: 1rem; }
+    .stTabs [data-baseweb="tab-list"] { gap: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .stButton button, .stRadio label { transition: none !important; }
+}
