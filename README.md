@@ -150,3 +150,9 @@ La page Rendez-vous propose une séance de 5, 10 ou 20 minutes, à raison d'une 
 Le parcours de rappel actif affiche la question puis la réponse, et enregistre une auto-évaluation SM-2. Cette auto-évaluation n'est pas un score de quiz ; seules les réponses aux quiz originaux modifient l'état du carnet d'erreurs. Les erreurs non résolues et les notions fragiles peuvent donc être proposées même avant l'échéance SM-2. La séance en cours reste en mémoire Streamlit ; les évaluations déjà enregistrées restent en base SQLite.
 
 Les tests de sélection vérifient les priorités, le budget, les doublons et l'absence de fiches. Un test AppTest vérifie le parcours de la séance.
+
+## Le fil des connaissances
+
+La carte circulaire (Plotly Sunburst) représente les liens réellement enregistrés : cours → chapitres → notions. Les notions sans chapitre associé restent dans une catégorie distincte. Chaque secteur extérieur a la même valeur ; la taille d'un chapitre représente son nombre de notions, pas un score. Les couleurs réutilisent les statuts calculés par AnalyticsService à partir des réponses aux quiz. Le nombre de réponses et la confiance indicative sont affichés dans le détail. Le filtre reconstruit la carte sans modifier les données. Une action ouvre un quiz ciblé. Aucun lien de causalité ni prérequis n'est inféré.
+
+Le code se trouve dans `src/services/knowledge_map.py` (construction des données) et `app/views/knowledge_map.py` (affichage). Aucun nouveau package n'est requis.
