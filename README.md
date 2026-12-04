@@ -83,7 +83,7 @@ StudyMate-ai/
 - [Algorithmes, exemples de calcul et résultats](docs/algorithmes.md)
 - [Soutenance : démonstration, lecture du code et questions](docs/soutenance.md)
 
-Validation de référence avant la simplification graphique (commit be8625f) : [84 tests réussis](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47341817768) et [12 pages contrôlées](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47341817759). Les appels IA réels restent à vérifier.
+La validation repose sur les tests Python et les bancs d’évaluation RAG et ML. Sur la version fonctionnelle de référence, 91 tests Python ont réussi. Les appels IA réels restent à vérifier.
 
 ## Vérifier le projet
 
