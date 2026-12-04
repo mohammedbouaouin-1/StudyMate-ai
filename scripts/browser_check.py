@@ -1,4 +1,4 @@
-"""Contrôle des douze pages dans Chromium et captures de démonstration."""
+"""Contrôle des quinze vues dans Chromium et captures de démonstration."""
 from pathlib import Path
 
 from playwright.sync_api import Page, expect, sync_playwright
@@ -29,10 +29,11 @@ PAGES = [
 def open_page(page: Page, group: str, heading: str) -> None:
     sidebar = page.get_by_test_id("stSidebar")
     sidebar.get_by_role("button", name=group, exact=True).click()
-    expect(page.get_by_test_id("stApp")).to_have_attribute("data-test-script-state", "notRunning", timeout=60000)
     if group != heading:
-        page.get_by_test_id("stMain").get_by_role("button", name=heading, exact=True).click()
-    expect(page.get_by_test_id("stMain").get_by_role("heading", name=heading, exact=True)).to_be_visible(timeout=60000)
+        # Les boutons de sous-navigation sont hors de la barre latérale.
+        # Attendre leur présence après le changement d'espace.
+        page.get_by_role("button", name=heading, exact=True).click(timeout=60000)
+    expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible(timeout=60000)
     expect(page.get_by_test_id("stApp")).to_have_attribute("data-test-script-state", "notRunning", timeout=60000)
     expect(page.get_by_test_id("stException")).to_have_count(0)
 
