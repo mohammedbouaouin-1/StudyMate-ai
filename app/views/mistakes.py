@@ -1,14 +1,19 @@
 """Le carnet d'erreurs : comprendre, puis retenter le quiz original."""
+import html
+
 import streamlit as st
 
 from app.navigation import go_to
+from app.styles import render_html
 from src.repository.notebook_repository import NotebookRepository
 
 
 def render_mistakes_view(repository: NotebookRepository) -> None:
     mistakes = repository.list_mistakes()
     if not mistakes:
-        st.info("Ce carnet se remplira tout seul après vos premières réponses incorrectes.")
+        render_html('<div class="sm-notebook"><div class="sm-kicker">Une page encore blanche</div><div class="sm-serif">Chaque erreur est une piste.</div><p>Après un quiz, vos réponses incorrectes se retrouveront ici, avec leur correction.</p></div>')
+        if st.button("Ouvrir un quiz", type="primary"):
+            go_to("Passer un quiz")
         return
 
     pending = sum(not mistake.resolved for mistake in mistakes)
@@ -35,12 +40,15 @@ def render_mistakes_view(repository: NotebookRepository) -> None:
     for mistake in visible:
         with st.container(border=True):
             st.caption(f"{mistake.document_name} · {mistake.topic_name} · {mistake.error_count} erreur(s)")
-            st.text(mistake.statement)
+            status = "Retrouvée" if mistake.resolved else "À reprendre"
+            style = "sage" if mistake.resolved else "crimson"
+            render_html(f'<span class="sm-pill sm-pill-{style}">{status}</span>')
+            render_html(f'<div class="sm-question">{html.escape(mistake.statement)}</div>')
             with st.expander("Revenir sur ma réponse"):
                 st.caption("Ce que j'avais répondu")
-                st.text(mistake.student_answer)
+                render_html(f'<div class="sm-answer-wrong">{html.escape(mistake.student_answer)}</div>')
                 st.caption("Ce qu'il fallait retrouver")
-                st.text(mistake.correct_answer)
+                render_html(f'<div class="sm-answer-right">{html.escape(mistake.correct_answer)}</div>')
                 st.write(mistake.explanation)
                 if mistake.source_excerpt:
                     st.caption("Passage associé dans le cours")
