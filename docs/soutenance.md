@@ -7,7 +7,7 @@ Ce guide est une trame de travail à adapter aux consignes du professeur. Il dis
 | Temps | Sujet | À montrer |
 |---|---|---|
 | 1 min | Problématique | Un cours n'indique pas à l'étudiant ce qu'il a oublié. |
-| 1 min | Solution | Accueil Carnet Noyer et parcours de révision. |
+| 1 min | Solution | Accueil Carnet solaire et parcours de révision. |
 | 2 min | Démonstration | Import, notion, quiz et correction. |
 | 1 min | Révision | Ratures, fiches, planning et rendez-vous. |
 | 1 min | Conception | Architecture et base de données. |
@@ -42,7 +42,7 @@ Ne pas commencer par lire tous les fichiers ligne par ligne. Suivre d'abord un p
 | app/main.py | Création des services, configuration, appel de la page active. |
 | app/navigation.py | Titres, menu et changements de page. |
 | app/styles.py | Composants visuels et chargement du CSS. |
-| app/assets/studymate.css | Palette marron, papier, lisibilité et responsive. |
+| app/assets/studymate.css | Palette crème et jaune doux, papier, lisibilité et responsive. |
 | app/course_labels.py | Libellés uniques pour les cours ayant le même nom. |
 | app/views/dashboard.py | Progression et accès rapides. |
 | app/views/courses.py | Import, bibliothèque, chapitres et annotations. |
