@@ -103,7 +103,7 @@ def render_quiz_runner(
     progress = st.empty()
     with st.container(border=True):
         st.caption(f"Question {position + 1} / {total} · {question.topic_name} · {question.difficulty}")
-        st.text(question.statement)
+        render_html(f'<div class="sm-question">{html.escape(question.statement)}</div>')
         saved_answer = answers.get(question.id)
         widget_key = f"quiz_choice_{selected_quiz_id}_{question.id}"
         choice = st.radio(
