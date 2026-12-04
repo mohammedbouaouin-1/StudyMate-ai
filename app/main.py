@@ -16,7 +16,8 @@ from app.views.flashcards import render_flashcards_view
 from app.views.knowledge_map import render_knowledge_map
 from app.views.mistakes import render_mistakes_view
 from app.views.planning import render_planning_view
-from app.views.quiz import render_quiz_generator, render_quiz_runner
+from app.views.quiz import render_quiz_generator
+from app.views.quiz_runner import render_quiz_runner
 from app.views.revision_session import render_revision_session
 from app.views.settings import render_settings_view
 from app.views.tutor import render_tutor_view
@@ -102,8 +103,6 @@ def main() -> None:
         )
     elif current_page == "Paramètres":
         render_settings_view(settings)
-
-
 
 
 if __name__ == "__main__":
