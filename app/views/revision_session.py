@@ -42,18 +42,19 @@ def render_revision_session(
             selected = [doc_id] if doc_id is not None else list(documents)
             cards = []
             for identifier in selected:
-                cards.extend((documents[identifier], card)
-                             for card in quiz_repo.get_flashcards_for_document(identifier))
+                for card in quiz_repo.get_flashcards_for_document(identifier):
+                    cards.append((documents[identifier], card))
             # Les erreurs peuvent porter sur une autre version d'une fiche.
             known = {card.id for _, card in cards}
             missing_by_quiz = {}
+            mistakes_by_id = {mistake.question_id: mistake for mistake in mistakes}
             for mistake in mistakes:
                 if not mistake.resolved and mistake.question_id not in known:
                     missing_by_quiz.setdefault(mistake.quiz_id, set()).add(mistake.question_id)
             for quiz_id, question_ids in missing_by_quiz.items():
                 for card in quiz_repo.get_quiz_questions(quiz_id):
                     if card.id in question_ids:
-                        course = next(m.document_name for m in mistakes if m.question_id == card.id)
+                        course = mistakes_by_id[card.id].document_name
                         cards.append((course, card))
             steps = build_revision_session(
                 minutes, cards, mistakes, repository.get_reviews(),
