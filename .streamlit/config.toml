@@ -3,6 +3,7 @@ maxUploadSize = 20
 headless = true
 
 [theme]
+base = "light"
 primaryColor = "#3659C9"
 backgroundColor = "#F5F7FB"
 secondaryBackgroundColor = "#EDF2FA"
