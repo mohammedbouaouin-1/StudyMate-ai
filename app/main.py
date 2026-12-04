@@ -85,9 +85,9 @@ def main() -> None:
     elif current_page == "Tuteur IA":
         render_tutor_view(settings, doc_repo)
     elif current_page == "Générer un quiz":
-        render_quiz_generator(settings, doc_repo, quiz_repo, attempt_repo)
+        render_quiz_generator(settings, doc_repo, quiz_repo)
     elif current_page == "Passer un quiz":
-        render_quiz_runner(settings, doc_repo, quiz_repo, attempt_repo)
+        render_quiz_runner(doc_repo, quiz_repo, attempt_repo)
     elif current_page == "Fiches de révision":
         render_flashcards_view(doc_repo, quiz_repo)
     elif current_page == "Carnet d’erreurs":
