@@ -18,7 +18,7 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
     if settings.llm_provider.strip().lower() == "mock":
         st.warning("Mode démonstration : les réponses ne proviennent pas d'un véritable modèle IA.")
 
-    left, right = st.columns([4, 1])
+    left, right = st.columns([3, 1], vertical_alignment="bottom")
     with left:
         doc_id = st.selectbox(
             "Cours de référence", list(documents),
@@ -27,7 +27,7 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
     history_key = f"tutor_history_{doc_id}"
     history = st.session_state.setdefault(history_key, [])
     with right:
-        if st.button("Effacer", key=f"clear_tutor_{doc_id}"):
+        if st.button("Effacer", key=f"clear_tutor_{doc_id}", use_container_width=True):
             history.clear()
             st.rerun()
 
