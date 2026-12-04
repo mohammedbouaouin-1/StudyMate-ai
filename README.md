@@ -134,3 +134,11 @@ L'interface Streamlit appelle les services Python, qui utilisent les repositorie
 ## Identité Carnet Noyer
 
 Palette : noyer `#805236`, café `#633D28`, caramel `#C49A70`, crème `#F7F2EA`, kraft `#EFE5D7` et encre `#33251E`. Les titres utilisent Georgia, sans police externe. Le tableau de bord adapte son message aux cours importés, aux quiz réalisés et aux notions recommandées. Les textes suivent l’image d’un carnet de travail, sans cacher les fonctions derrière des noms ambigus.
+
+## Les ratures utiles et les marges
+
+Le carnet d’erreurs regroupe les questions ratées au moins une fois. Le dernier résultat de chaque question détermine son état : à reprendre ou retrouvée depuis. Retenter le quiz original met à jour cet état sans inventer de score. Une bonne réponse ne prouve pas une maîtrise durable.
+
+Dans Mes cours, l’onglet « Dans les marges » conserve une annotation éditable par section, dans SQLite. Les notes ne sont pas incluses dans les requêtes IA. La suppression du cours supprime ses annotations et son historique associé.
+
+`src/repository/notebook_repository.py` contient les requêtes et le modèle de données ; `app/views/mistakes.py` affiche le carnet. Les tests vérifient les transitions d’état, la persistance et la suppression en cascade.
