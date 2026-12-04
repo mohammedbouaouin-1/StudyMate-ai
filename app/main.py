@@ -12,6 +12,7 @@ from app.views.analytics import render_analytics_view
 from app.views.courses import render_courses_view
 from app.views.dashboard import render_dashboard_view
 from app.views.flashcards import render_flashcards_view
+from app.views.knowledge_map import render_knowledge_map
 from app.views.mistakes import render_mistakes_view
 from app.views.planning import render_planning_view
 from app.views.quiz import render_quiz_generator, render_quiz_runner
@@ -76,6 +77,11 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Organisation",
         "Les prochains rendez-vous",
         "Un rendez-vous avec chaque notion, au moment où il vaut la peine de la revoir.",
+    ),
+    "Fil des connaissances": (
+        "Le cours, vu d’ensemble",
+        "Le fil des connaissances",
+        "Explorez les chapitres et repérez les notions qui méritent encore un détour.",
     ),
     "Suivi & ML": (
         "Analytique",
@@ -177,6 +183,8 @@ def main() -> None:
         render_revision_session(doc_repo, quiz_repo, analytics_service)
     elif current_page == "Planning":
         render_planning_view(doc_repo, quiz_repo, analytics_service)
+    elif current_page == "Fil des connaissances":
+        render_knowledge_map(doc_repo, analytics_service)
     elif current_page == "Suivi & ML":
         render_analytics_view(
             settings, doc_repo, quiz_repo, attempt_repo, analytics_service, recommender
