@@ -60,6 +60,10 @@ class AttemptRepository:
 
             return attempt_id
 
+    def count_attempts(self) -> int:
+        with self.db.connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0])
+
     def list_attempts(self, document_id: int | None = None) -> list[StoredAttempt]:
         base_query = """
             SELECT
