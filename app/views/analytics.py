@@ -10,6 +10,7 @@ from app.course_labels import document_labels
 from app.styles import priority_pill_html, render_html, render_stat_strip
 from app.views.ml_lab import render_ml_lab
 from src.config import Settings
+from src.models.schemas import TopicStatsSchema
 from src.ml.model import MasteryPredictor
 from src.ml.simulator import generate_training_dataset
 from src.repository.attempt_repository import AttemptRepository
@@ -145,6 +146,14 @@ def render_analytics_view(
     history_df = analytics_service.get_score_history_df(document_id=selected_doc_id)
     topics_df = analytics_service.get_topic_stats_df(document_id=selected_doc_id)
 
+    _render_charts(history_df, topics_df)
+    if topic_stats:
+        _render_schedule(topic_stats)
+
+    render_ml_lab()
+
+
+def _render_charts(history_df: pd.DataFrame, topics_df: pd.DataFrame) -> None:
     col_left, col_right = st.columns(2, gap="large")
     with col_left:
         st.subheader("Évolution des scores")
@@ -224,50 +233,49 @@ def render_analytics_view(
             hide_index=True,
         )
 
-    if topic_stats:
-        st.divider()
-        st.subheader("Les prochaines révisions")
-        st.caption(
-            "Les dates sont des repères heuristiques fondés sur les résultats de quiz, pas des dates optimales garanties."
-        )
-        now = datetime.now(UTC)
-        sr_service = SpacedRepetitionService()
-        schedule = sr_service.build_schedule(topic_stats, now=now)
-        stats_by_id = {s.topic_id: s for s in topic_stats}
-        show_prediction = st.checkbox("Afficher les estimations ML expérimentales", value=False)
-        if show_prediction:
-            st.warning("Modèle entraîné sur des profils simulés. Ces estimations ne sont pas des probabilités validées sur de vrais étudiants.")
-        live_predictor = _get_trained_predictor() if show_prediction else None
 
-        schedule_rows = []
-        for item in schedule:
-            stat = stats_by_id[item.topic_id]
-            days_since = 7.0
-            if stat.last_activity is not None:
-                last = stat.last_activity
-                if last.tzinfo is None:
-                    last = last.replace(tzinfo=UTC)
-                days_since = max(0.0, (now - last).total_seconds() / 86400.0)
-            prev_rate = stat.success_rate if stat.attempts_count > 0 else 0.5
-            row = {
-                "Notion": item.topic_name,
-                "Échéance": item.due_label,
-                "Intervalle (heuristique)": f"{item.interval_days} j" if item.interval_days else "—",
-                "Facteur facilité": item.ease_factor,
-            }
-            if live_predictor is not None:
-                probability = live_predictor.predict_success_probability(
-                    attempts_count=stat.attempts_count,
-                    prev_success_rate=prev_rate,
-                    days_since_last=days_since,
-                    difficulty_code=1,
-                )
-                row["Estimation simulée (niveau moyen)"] = f"{probability * 100:.0f} %"
-            schedule_rows.append(row)
-        st.dataframe(
-            pd.DataFrame(schedule_rows),
-            use_container_width=True,
-            hide_index=True,
-        )
+def _render_schedule(topic_stats: list[TopicStatsSchema]) -> None:
+    st.divider()
+    st.subheader("Les prochaines révisions")
+    st.caption(
+        "Les dates sont des repères heuristiques fondés sur les résultats de quiz, pas des dates optimales garanties."
+    )
+    now = datetime.now(UTC)
+    sr_service = SpacedRepetitionService()
+    schedule = sr_service.build_schedule(topic_stats, now=now)
+    stats_by_id = {s.topic_id: s for s in topic_stats}
+    show_prediction = st.checkbox("Afficher les estimations ML expérimentales", value=False)
+    if show_prediction:
+        st.warning("Modèle entraîné sur des profils simulés. Ces estimations ne sont pas des probabilités validées sur de vrais étudiants.")
+    live_predictor = _get_trained_predictor() if show_prediction else None
 
-    render_ml_lab()
+    schedule_rows = []
+    for item in schedule:
+        stat = stats_by_id[item.topic_id]
+        days_since = 7.0
+        if stat.last_activity is not None:
+            last = stat.last_activity
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=UTC)
+            days_since = max(0.0, (now - last).total_seconds() / 86400.0)
+        prev_rate = stat.success_rate if stat.attempts_count > 0 else 0.5
+        row = {
+            "Notion": item.topic_name,
+            "Échéance": item.due_label,
+            "Intervalle (heuristique)": f"{item.interval_days} j" if item.interval_days else "—",
+            "Facteur facilité": item.ease_factor,
+        }
+        if live_predictor is not None:
+            probability = live_predictor.predict_success_probability(
+                attempts_count=stat.attempts_count,
+                prev_success_rate=prev_rate,
+                days_since_last=days_since,
+                difficulty_code=1,
+            )
+            row["Estimation simulée (niveau moyen)"] = f"{probability * 100:.0f} %"
+        schedule_rows.append(row)
+    st.dataframe(
+        pd.DataFrame(schedule_rows),
+        use_container_width=True,
+        hide_index=True,
+    )
