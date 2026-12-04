@@ -112,11 +112,15 @@ def render_quiz_generator(
 
     quizzes = quiz_repo.list_quizzes_for_document(selected_doc_id)
     if quizzes:
-        st.subheader("Quiz récents pour ce cours")
-        for quiz in quizzes[:5]:
-            q_type = str(quiz.parameters.get("question_type", "qcm")).upper()
-            q_diff = str(quiz.parameters.get("difficulty", "moyen"))
-            q_num = quiz.parameters.get("num_questions", "-")
-            with st.container(border=True):
-                st.text(f"Quiz #{quiz.id} — {q_type} ({q_num} questions)")
-                st.caption(f"Niveau : {q_diff} · Modèle : {quiz.model_name} · Créé le {quiz.created_at}")
+        with st.expander("Quiz récents pour ce cours"):
+            _render_recent_quizzes(quizzes)
+
+
+def _render_recent_quizzes(quizzes):
+    for quiz in quizzes[:5]:
+        q_type = str(quiz.parameters.get("question_type", "qcm")).upper()
+        q_diff = str(quiz.parameters.get("difficulty", "moyen"))
+        q_num = quiz.parameters.get("num_questions", "-")
+        with st.container(border=True):
+            st.text(f"Quiz #{quiz.id} — {q_type} ({q_num} questions)")
+            st.caption(f"Niveau : {q_diff} · Modèle : {quiz.model_name} · Créé le {quiz.created_at}")
