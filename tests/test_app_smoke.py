@@ -36,7 +36,7 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("page", [
     "Accueil", "Mes cours", "Tuteur IA", "Générer un quiz",
-    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres",
+    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs",
 ])
 def test_page_renders(app, page):
     app.session_state["current_page"] = page
@@ -64,3 +64,21 @@ def test_flashcard_rating(app):
     next(button for button in app.button if button.label == "Bien retenue").click().run()
     assert not app.exception
     assert any("Toutes les fiches sont à jour" in message.value for message in app.success)
+
+
+def test_mistake_notebook_retry(app):
+    app.session_state["current_page"] = "Passer un quiz"
+    app.run()
+    app.radio[0].set_value("Faux").run()
+    next(button for button in app.button if button.label == "Terminer et corriger").click().run()
+    next(button for button in app.button if button.label == "Retrouver mes erreurs dans le carnet").click().run()
+    assert not app.exception
+    next(button for button in app.button if button.label == "Retenter le quiz").click().run()
+    assert not app.exception
+    assert any(button.label == "Terminer et corriger" for button in app.button)
+    app.radio[0].set_value("Vrai").run()
+    next(button for button in app.button if button.label == "Terminer et corriger").click().run()
+    assert not app.exception
+    next(button for button in app.button if button.label == "Carnet d’erreurs").click().run()
+    assert not app.exception
+    assert any(metric.label == "Retrouvées depuis" and metric.value == "1" for metric in app.metric)
