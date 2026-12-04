@@ -1,11 +1,7 @@
 """Le fil des connaissances : une carte à explorer et des notions à retravailler."""
-import html
-
-import plotly.graph_objects as go
 import streamlit as st
 
 from app.navigation import go_to
-from app.styles import render_stat_strip
 from src.repository.document_repository import DocumentRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.knowledge_map import STATUS_LABELS, build_knowledge_map
@@ -31,10 +27,9 @@ def render_knowledge_map(doc_repo: DocumentRepository, analytics: AnalyticsServi
         topic.id: stats_by_id[topic.id].status if topic.id in stats_by_id else "non_evaluee"
         for topic in topics
     }
-    render_stat_strip([
-        (label, str(sum(value == status for value in status_by_id.values())), "Notions")
-        for status, label in STATUS_LABELS.items()
-    ])
+    columns = st.columns(4)
+    for column, (status, label) in zip(columns, STATUS_LABELS.items()):
+        column.metric(label, sum(value == status for value in status_by_id.values()))
 
     scope = st.selectbox("Regarder seulement", [None, *STATUS_LABELS],
                          format_func=lambda value: STATUS_LABELS.get(value, "Toutes les notions"))
@@ -43,25 +38,15 @@ def render_knowledge_map(doc_repo: DocumentRepository, analytics: AnalyticsServi
         st.info("Aucune notion dans cette catégorie.")
         return
 
-    st.caption("Cliquez sur un secteur pour explorer un chapitre. Le centre permet de revenir en arrière.")
-    figure = go.Figure(go.Sunburst(
-        ids=[node.id for node in nodes],
-        parents=[node.parent for node in nodes],
-        labels=[html.escape(node.label) for node in nodes],
-        values=[node.value for node in nodes],
-        branchvalues="total",
-        marker={"colors": [node.color for node in nodes], "line": {"color": "#FFF9EF", "width": 2}},
-        customdata=[html.escape(node.detail) for node in nodes],
-        hovertemplate="%{label}<br>%{customdata}<extra></extra>",
-        insidetextorientation="radial",
-    ))
-    figure.update_layout(
-        height=480, margin={"l": 8, "r": 8, "t": 8, "b": 8},
-        paper_bgcolor="rgba(0,0,0,0)", font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
-        uniformtext={"minsize": 10, "mode": "hide"},
-    )
-    st.plotly_chart(figure, use_container_width=True, config={"displayModeBar": False})
-    st.caption("Chaque secteur extérieur représente une notion. Les couleurs reflètent les résultats des quiz, pas une mesure certaine de maîtrise.")
+    st.caption("Ouvrez un chapitre pour voir ses notions et leurs résultats.")
+    for chapter in nodes:
+        if chapter.parent != "course":
+            continue
+        with st.expander(f"{chapter.label} · {chapter.value} notion(s)"):
+            for node in nodes:
+                if node.parent == chapter.id:
+                    st.text(node.label)
+                    st.caption(node.detail)
 
     visible_ids = {node.id for node in nodes}
     by_id = {topic.id: topic for topic in topics if f"topic_{topic.id}" in visible_ids}
