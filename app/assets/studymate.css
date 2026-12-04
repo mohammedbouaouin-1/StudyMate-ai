@@ -166,8 +166,6 @@ h2, h3, h4, .sm-serif {
 .sm-quick-index { font-family: var(--title-font); font-size: 1.45rem; min-width: 2.1rem; color: var(--accent); background: #FAEAC0; border-radius: 8px 8px 8px 2px; text-align: center; padding: .15rem; }
 .sm-quick-title { font-weight: 800; font-size: 1rem; color: var(--ink); }
 .sm-quick-description { font-size: .84rem; color: var(--muted); line-height: 1.5; margin-top: .25rem; }
-.sm-list-item { border-bottom: 1px solid var(--line); padding: .15rem 0 .65rem; }
-.sm-list-item strong { font-size: .93rem; }
 .sm-note { color: var(--muted); line-height: 1.6; font-size: .88rem; }
 .sm-question { font-size: clamp(1.1rem, 2vw, 1.45rem); font-weight: 700; line-height: 1.5; padding: .3rem 0 .7rem; overflow-wrap: anywhere; }
 
@@ -260,8 +258,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .sm-score-low { background: var(--red-soft); color: #843929; }
 .sm-chip-list { display: flex; flex-wrap: wrap; gap: .45rem; }
 .sm-chip { padding: .3rem .75rem; border-radius: 999px; background: var(--soft); border: 1px solid var(--line); font-size: .8rem; }
-.sm-bar-track { background: var(--soft); border-radius: 99px; height: 9px; overflow: hidden; }
-.sm-bar-fill { background: #BF963C; height: 100%; border-radius: 99px; }
 [data-testid="stChatMessage"] { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: .85rem; }
 [data-testid="stChatMessageAvatarAssistant"] { background: var(--honey); color: var(--ink); }
 [data-testid="stChatInput"] { border-color: var(--line); }
