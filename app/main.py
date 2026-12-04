@@ -31,48 +31,48 @@ st.set_page_config(page_title="StudyMate AI", layout="wide")
 PAGES: dict[str, tuple[str, str, str]] = {
     "Accueil": (
         "Carnet d'étude",
-        "Bonjour, prêt à réviser ?",
-        "Retrouvez vos priorités du jour, vos cours et vos dernières sessions en un coup d'œil.",
+        "À mon bureau",
+        "Les cours ouverts, les notions à reprendre et le chemin déjà parcouru.",
     ),
     "Mes cours": (
         "Bibliothèque",
-        "Vos supports de cours",
-        "Importez vos PDF ou notes, parcourez les chapitres et affinez vos notions.",
+        "Mes cours, mes repères",
+        "Retrouvez vos notes, feuilletez les chapitres et repérez ce qui mérite un détour.",
     ),
     "Tuteur IA": (
-        "RAG · Recherche lexicale",
-        "Tuteur de cours",
-        "Posez vos questions librement et obtenez des réponses sourcées dans vos supports.",
+        "Dans les marges du cours",
+        "Une question au cours",
+        "Une définition qui résiste ? Une formule mal comprise ? Revenons au texte ensemble.",
     ),
     "Générer un quiz": (
         "Atelier",
-        "Créer un quiz sur mesure",
-        "Générez des questions ciblées et ancrées dans les extraits de vos documents.",
+        "Fermer le cours, ouvrir le quiz",
+        "Choisissez un chapitre ou une notion à travailler, puis essayez de répondre sans vos notes.",
     ),
     "Passer un quiz": (
         "Entraînement",
-        "Session de quiz",
-        "Répondez à votre rythme et recevez une correction claire et commentée.",
+        "À vous de jouer",
+        "Prenez le temps de réfléchir. Les explications arrivent après la dernière réponse.",
     ),
     "Fiches de révision": (
-        "Mémorisation",
-        "Fiches de révision",
-        "Révisez en mode recto / verso à partir des questions déjà enregistrées.",
+        "Cartes de poche",
+        "Les fiches à retourner",
+        "Essayez de retrouver la réponse avant de retourner la fiche.",
     ),
     "Planning": (
         "Organisation",
-        "Mon planning de révision",
-        "Retrouvez les notions et fiches à revoir cette semaine.",
+        "Les prochains rendez-vous",
+        "Un rendez-vous avec chaque notion, au moment où il vaut la peine de la revoir.",
     ),
     "Suivi & ML": (
         "Analytique",
-        "Suivi et modèles ML",
-        "Visualisez votre maîtrise par notion et comparez les approches de recommandation.",
+        "Ce que je retiens",
+        "Regardez vos résultats réels, puis explorez séparément les expériences de Machine Learning.",
     ),
     "Paramètres": (
         "Configuration",
-        "Paramètres et confidentialité",
-        "Comprenez le mode IA actif et le stockage de vos données.",
+        "Les coulisses du carnet",
+        "Ce qui reste sur votre ordinateur et ce que vous partagez avec le modèle IA.",
     ),
 }
 
@@ -116,10 +116,10 @@ def main() -> None:
                 <div class="sm-brand-mark">{LOGO_SVG}</div>
                 <div>
                     <div class="sm-brand-name">StudyMate</div>
-                    <div class="sm-brand-sub">Carnet de révision</div>
+                    <div class="sm-brand-sub">Le carnet qui vous suit</div>
                 </div>
             </div>
-            <div class="sm-section-label">Espace d'étude</div>
+            <div class="sm-section-label">Les onglets du carnet</div>
             """
         )
         for page_name in PAGES:
@@ -173,7 +173,7 @@ def main() -> None:
     with sidebar_footer:
         render_html(
             f"""
-            <div class="sm-section-label" style="margin-top:1.35rem;">En bref</div>
+            <div class="sm-section-label" style="margin-top:1.35rem;">Dans mon carnet</div>
             <div class="sm-sidebar-stats">
                 <div class="sm-mini-stat">
                     <div class="sm-mini-stat-val">{totals['documents']}</div>
