@@ -57,7 +57,7 @@ def render_quiz_generator(
             if sec.id is not None
         }
 
-        col1, col2, col3, col4 = st.columns(4)
+        col1, col2 = st.columns(2)
         with col1:
             selected_section_id = st.selectbox(
                 "Chapitre / Section",
@@ -71,6 +71,7 @@ def render_quiz_generator(
                 options=["qcm", "vrai_faux"],
                 format_func=lambda t: "QCM (4 choix)" if t == "qcm" else "Vrai / Faux",
             )
+        col3, col4 = st.columns(2)
         with col3:
             difficulty = st.selectbox(
                 "Niveau", options=["facile", "moyen", "difficile"], index=1, key="quiz_gen_difficulty"
@@ -84,7 +85,7 @@ def render_quiz_generator(
             disabled=selected_section_id is not None,
             key="quiz_focus_query",
         )
-        if st.button("Générer le quiz", type="primary"):
+        if st.button("Générer le quiz", type="primary", use_container_width=True):
             try:
                 provider = create_llm_provider(settings)
                 quiz_service = QuizService(provider, doc_repo, quiz_repo, attempt_repo)
