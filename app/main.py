@@ -1,3 +1,4 @@
+"""Point d’entrée : configuration, stockage et affichage de la page active."""
 import sys
 from pathlib import Path
 
