@@ -11,8 +11,9 @@ def render_ml_lab() -> None:
     st.divider()
     with st.expander("Le laboratoire du carnet — expériences ML"):
         st.caption("Ce laboratoire utilise uniquement des étudiants fictifs. Il ne mesure pas l'efficacité réelle de StudyMate.")
-        students = st.select_slider("Nombre de profils simulés", options=[40, 80, 120], value=40)
-        seed = st.number_input("Graine de reproductibilité", min_value=0, max_value=9999, value=42, step=1)
+        left, right = st.columns(2)
+        students = left.select_slider("Nombre de profils simulés", options=[40, 80, 120], value=40)
+        seed = right.number_input("Graine de reproductibilité", min_value=0, max_value=9999, value=42, step=1)
         if st.button("Lancer le benchmark ML", key="run_ml_benchmark"):
             try:
                 with st.spinner("Simulation et entraînement Scikit-learn…"):
@@ -51,12 +52,13 @@ def render_ml_lab() -> None:
             st.markdown("**Ce qui pèse dans la régression logistique**")
             coefficients = predictor.get_logistic_coefficients()
             figure = px.bar(coefficients, x="Coefficient", y="Variable", orientation="h",
-                            color_discrete_sequence=["#805236"])
+                            color_discrete_sequence=["#9D762E"])
+            figure.update_layout(font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"})
             st.plotly_chart(figure, use_container_width=True)
             st.caption("Coefficients sur variables standardisées : signe positif ou négatif associé à la probabilité prédite. Ce ne sont pas des relations causales.")
 
             st.markdown("**Importance des variables dans la forêt aléatoire**")
-            st.bar_chart(predictor.get_feature_importances().set_index("Variable"), color="#C49A70")
+            st.bar_chart(predictor.get_feature_importances().set_index("Variable"), color="#E7C573")
             st.caption("Importance par réduction d'impureté ; elle ne prouve pas qu'une variable cause la réussite.")
 
             st.markdown("**Deux façons de réviser, à budget égal**")
