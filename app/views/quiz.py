@@ -50,7 +50,7 @@ def render_quiz_generator(
         st.session_state["quiz_gen_difficulty"] = target.get("difficulty", "moyen")
 
     with st.container(border=True):
-        st.subheader("Paramètres du quiz")
+        st.subheader("Que voulez-vous travailler sans vos notes ?")
         selected_doc_id = st.selectbox(
             "Cours cible",
             options=list(doc_map.keys()),
@@ -91,7 +91,7 @@ def render_quiz_generator(
 
         focus_query = st.text_input(
             "Notion à travailler (facultatif)",
-            placeholder="Ex. régression linéaire",
+            placeholder="Le point du cours qui vous échappe…",
             disabled=selected_section_id is not None,
             key="quiz_focus_query",
         )
@@ -271,13 +271,13 @@ def render_quiz_runner(
 def _render_correction(result: AttemptCorrectionResult) -> None:
     if result.score >= 80:
         banner_class = "sm-score-high"
-        summary_msg = "Très bonne maîtrise sur cette session."
+        summary_msg = "Vous avez retrouvé l’essentiel sans le cours. Relisez les réponses qui vous ont fait hésiter."
     elif result.score >= 50:
         banner_class = "sm-score-mid"
-        summary_msg = "Des acquis solides, quelques notions restent à consolider."
+        summary_msg = "Une partie du cours est bien retenue. Les erreurs indiquent où reprendre."
     else:
         banner_class = "sm-score-low"
-        summary_msg = "Session exigeante : prenez le temps de relire les explications."
+        summary_msg = "Ce chapitre demande encore un peu de travail. Reprenez les explications une par une."
 
     duration_label = f"{result.duration_seconds:.0f} s" if result.duration_seconds else "—"
     render_html(
