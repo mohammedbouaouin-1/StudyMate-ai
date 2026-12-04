@@ -48,7 +48,7 @@ def test_submit_attempt_calculates_score_and_persists_details(tmp_path: Path) ->
         questions[0].id: questions[0].correct_answer,
         questions[1].id: questions[1].correct_answer,
         questions[2].id: questions[2].correct_answer,
-        questions[3].id: "Mauvaise réponse",
+        questions[3].id: next(c for c in questions[3].choices if c != questions[3].correct_answer),
     }
 
     result = quiz_service.submit_attempt(
