@@ -113,6 +113,8 @@ def render_quiz_generator(
                 st.session_state["quiz_start_time"] = time.monotonic()
                 st.session_state["last_generated_quiz_id"] = result.quiz_id
                 st.session_state.pop("last_correction", None)
+                if len(result.questions) < num_questions:
+                    st.warning(f"{len(result.questions)} questions valides sur {num_questions} demandées. Les questions non conformes ont été écartées.")
                 st.success(
                     f"Quiz #{result.quiz_id} prêt ({len(result.questions)} question(s), "
                     f"modèle {result.model_name})."
