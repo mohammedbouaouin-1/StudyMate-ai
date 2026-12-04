@@ -20,18 +20,18 @@ Le mode `mock` fonctionne sans clé API pour essayer l'interface. Pour utiliser 
 
 L’interface utilise exclusivement les widgets natifs de Streamlit. Les couleurs crème, jaune miel et encre sont définies dans `.streamlit/config.toml`. Aucun CSS personnalisé, HTML injecté ou chargement de police externe.
 
-Le menu est regroupé en quatre rubriques. L'accueil utilise des raccourcis en grille de deux colonnes, des indicateurs réguliers et un carnet de travail. L'adaptation de la mise en page est gérée par Streamlit.
+Le menu comporte six espaces principaux et un accès aux paramètres. Les sous-pages ne sont affichées que dans leur espace. L’accueil présente trois indicateurs et au maximum trois activités prioritaires. Les objectifs d’examen (date et minutes par cours) sont conservés dans SQLite. L'adaptation de la mise en page est gérée par Streamlit.
 
 ## Un tour du carnet
 
-- **À mon bureau** : cours, progression et priorités.
+- **Accueil** : objectifs d'examen et programme quotidien indicatif.
 - **Mes cours** : import PDF texte, TXT et Markdown, recherche, annotations et synthèses.
 - **Tuteur IA** : recherche TF-IDF dans le cours et réponse à partir des passages retrouvés.
-- **Quiz** : génération ciblée, passage question par question et correction locale.
+- **S’entraîner** : quiz, examen blanc chronométré sur les questions disponibles, réponse libre et retour IA facultatif. Les examens blancs sont temporaires et ne modifient pas les statistiques.
 - **Fiches et carnet d'erreurs** : rappel actif, historique des erreurs, échéances SM-2.
 - **Rendez-vous et planning** : séances indicatives de 5, 10 ou 20 minutes et vue hebdomadaire.
 - **Fil des connaissances** : exploration des chapitres et notions avec sections dépliables.
-- **Suivi & ML** : résultats réels et laboratoire expérimental sur profils simulés.
+- **Ma progression** : résultats, bilan des sept derniers jours et laboratoire sur profils simulés, accessibles séparément.
 
 ## Organisation
 
