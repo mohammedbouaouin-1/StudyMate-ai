@@ -81,6 +81,12 @@ def render_quiz_generator(
         with col4:
             num_questions = st.slider("Questions", min_value=2, max_value=10, value=5)
 
+        focus_query = st.text_input(
+            "Notion à travailler (facultatif)",
+            placeholder="Ex. régression linéaire",
+            disabled=selected_section_id is not None,
+            key="quiz_focus_query",
+        )
         if st.button("Générer le quiz", type="primary"):
             try:
                 provider = create_llm_provider(settings)
@@ -92,6 +98,7 @@ def render_quiz_generator(
                         num_questions=num_questions,
                         difficulty=difficulty,
                         question_type=question_type,
+                        focus_query=focus_query if selected_section_id is None else None,
                     )
                 st.session_state["active_doc_id"] = selected_doc_id
                 st.session_state["active_quiz_id"] = result.quiz_id
@@ -191,6 +198,18 @@ def render_quiz_runner(
         st.warning("Ce quiz ne contient aucune question.")
         return
 
+    last_correction = st.session_state.get("last_correction")
+    if last_correction and last_correction.quiz_id == selected_quiz_id:
+        _render_correction(last_correction)
+        if st.button("Refaire ce quiz", key=f"retake_quiz_{selected_quiz_id}"):
+            st.session_state.pop("last_correction", None)
+            st.session_state["quiz_start_time"] = time.monotonic()
+            for q in questions:
+                st.session_state.pop(f"q_choice_{selected_quiz_id}_{q.id}", None)
+            st.rerun()
+        return
+
+    st.caption(f"{len(questions)} questions · Prenez le temps de réfléchir.")
     with st.form(key=f"quiz_attempt_form_{selected_quiz_id}"):
         selected_answers: dict[int, str] = {}
         for idx, question in enumerate(questions, start=1):
@@ -224,17 +243,8 @@ def render_quiz_runner(
             )
             st.session_state["last_correction"] = correction
             st.session_state["quiz_start_time"] = time.monotonic()
-
-    last_correction: AttemptCorrectionResult | None = st.session_state.get("last_correction")
-    if last_correction and last_correction.quiz_id == selected_quiz_id:
-        st.divider()
-        _render_correction(last_correction)
-        if st.button("Refaire ce quiz", key=f"retake_quiz_{selected_quiz_id}"):
-            st.session_state.pop("last_correction", None)
-            st.session_state["quiz_start_time"] = time.monotonic()
-            for q in questions:
-                st.session_state.pop(f"q_choice_{selected_quiz_id}_{q.id}", None)
             st.rerun()
+
 
 
 def _render_correction(result: AttemptCorrectionResult) -> None:
