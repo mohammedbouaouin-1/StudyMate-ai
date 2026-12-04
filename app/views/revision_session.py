@@ -1,11 +1,10 @@
 """Un rendez-vous court, sans génération IA ni score artificiel."""
-import html
 from datetime import date
 import sqlite3
 
 import streamlit as st
 
-from app.styles import render_html
+from app.styles import render_question
 from src.repository.document_repository import DocumentRepository
 from src.repository.flashcard_repository import FlashcardRepository
 from src.repository.notebook_repository import NotebookRepository
@@ -86,11 +85,11 @@ def render_revision_session(
     with st.container(border=True):
         st.caption(f"Fiche {position + 1} · {step.course_name} · {card.topic_name}")
         st.caption(step.reason)
-        render_html(f'<div class="sm-question">{html.escape(card.statement)}</div>')
+        render_question(card.statement)
         if session["revealed"]:
             st.divider()
             st.caption("Ce qu'il fallait retrouver")
-            render_html(f'<div class="sm-question">{html.escape(card.correct_answer)}</div>')
+            render_question(card.correct_answer)
             st.write(card.explanation)
             if card.source_excerpt:
                 with st.expander("Retour au passage du cours"):
