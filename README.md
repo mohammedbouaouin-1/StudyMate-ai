@@ -62,12 +62,23 @@ StudyMate-ai/
 ├── notebooks/                  # Expérimentation
 ├── tests/
 ├── data/sample_course.md
-├── docs/architecture.md
+├── docs/
+│   ├── architecture.md
+│   ├── conception.md
+│   ├── algorithmes.md
+│   └── soutenance.md
 ├── requirements.txt
 └── .env.example
 ```
 
-Pour suivre le chemin d'une donnée, retrouver un fichier à modifier et comprendre les choix algorithmiques : [guide d'architecture](docs/architecture.md).
+## Comprendre et présenter le projet
+
+- [Architecture et parcours des données](docs/architecture.md)
+- [Conception : cas d'utilisation, classes, séquences et modèle relationnel](docs/conception.md)
+- [Algorithmes, exemples de calcul et résultats](docs/algorithmes.md)
+- [Soutenance : démonstration, lecture du code et questions](docs/soutenance.md)
+
+Validation de référence (commit b017925) : [83 tests réussis et contrôle Ruff](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592542), [12 pages parcourues dans Chromium et captures](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592367). Les appels IA réels et l'inspection visuelle manuelle restent à vérifier.
 
 ## Vérifier le projet
 
