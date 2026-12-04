@@ -96,9 +96,7 @@ def render_sidebar(current_page: str, totals: dict[str, int], attempts_count: in
                 ) and not is_active:
                     go_to(page_name)
 
-        render_html(
-            f'<div class="sm-sidebar-note"><strong>Mon carnet</strong><br>'
-            f'{totals["documents"]} cours · {totals["topics"]} notions<br>'
-            f'{totals["quizzes"]} quiz · {attempts_count} séances</div>'
-        )
+        st.divider()
+        st.caption(f'{totals["documents"]} cours · {totals["topics"]} notions')
+        st.caption(f'{totals["quizzes"]} quiz · {attempts_count} séances')
         st.caption("Données locales · SQLite")
