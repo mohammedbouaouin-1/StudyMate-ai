@@ -37,9 +37,9 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
 
     if not history:
         with st.chat_message("assistant"):
-            st.write("Bonjour ! Posez une question sur votre cours. Je chercherai les passages utiles.")
+            st.write("Une phrase du cours vous arrête ? Copiez-la ici, ou expliquez ce que vous n’avez pas compris. Je chercherai le passage avec vous.")
 
-    question = st.chat_input("Posez votre question sur le cours", max_chars=2000)
+    question = st.chat_input("Qu’est-ce qui vous pose problème dans ce cours ?", max_chars=2000)
     if question and question.strip():
         question = question.strip()
         passages = RetrievalService().search(question, sections, top_k=3)
@@ -51,8 +51,8 @@ def render_tutor_view(settings: Settings, doc_repo: DocumentRepository) -> None:
                     response = validate_citations(provider.answer_question(question, pairs), pairs)
             else:
                 response = RAGAnswerPayload(
-                    answer="Je ne trouve aucun passage correspondant dans ce cours.",
-                    key_takeaway="Essayez une question plus précise ou sélectionnez un autre cours.",
+                    answer="Je n’ai pas trouvé de passage qui corresponde à cette question dans ce cours.",
+                    key_takeaway="Essayez le nom d’une notion ou un mot exact du chapitre.",
                     grounded=False,
                 )
             history.insert(0, {"question": question, "response": response, "passages": passages})
