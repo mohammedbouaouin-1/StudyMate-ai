@@ -1,6 +1,5 @@
 """Contrôle des douze pages dans Chromium et captures de démonstration."""
 from pathlib import Path
-import re
 
 from playwright.sync_api import Page, expect, sync_playwright
 
@@ -38,9 +37,8 @@ def capture(page: Page, filename: str) -> None:
     )
     expect(page.get_by_test_id("stException")).to_have_count(0)
     page.evaluate("document.fonts.ready")
-    # Vérifier que la nouvelle feuille de style est réellement appliquée.
-    expect(page.locator(".sm-title")).to_have_css("font-family", re.compile("DM Serif Display"))
-    expect(page.locator(".stApp")).to_have_css("background-color", "rgb(255, 249, 239)")
+    # Vérifier que l’interface ne contient plus les anciens composants HTML.
+    expect(page.locator(".sm-title, .sm-card, .sm-notebook")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2"), "Débordement horizontal"
     page.screenshot(path=str(OUTPUT / filename), full_page=True, animations="disabled")
 
