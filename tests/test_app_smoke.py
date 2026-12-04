@@ -188,3 +188,29 @@ def test_written_practice(app):
     next(button for button in app.button if button.label == "Comparer ma réponse").click().run()
     assert not app.exception
     assert any("Éléments de correction" in item.value for item in app.subheader)
+
+
+def test_exam_finishes_when_time_expires(app):
+    db = Database(Path(os.environ["DATABASE_PATH"]))
+    with db.connect() as conn:
+        conn.execute("""INSERT INTO questions(quiz_id, statement, choices_json, correct_answer, explanation)
+                        VALUES (1, 'Une liste est immuable ?', '["Vrai","Faux"]', 'Faux', 'Une liste est modifiable.')""")
+    app.session_state["current_page"] = "Examen blanc"
+    app.run()
+    next(button for button in app.button if button.label == "Commencer l’examen").click().run()
+    assert not app.exception
+    assert "exam_session" in app.session_state
+    app.session_state["exam_session"]["deadline"] = 0
+    app.run()
+    assert not app.exception
+    assert any(metric.label == "Score" and metric.value == "0 %" for metric in app.metric)
+
+
+def test_weekly_review(app):
+    from src.repository.attempt_repository import AttemptRepository
+    db = Database(Path(os.environ["DATABASE_PATH"]))
+    AttemptRepository(db).save_attempt(1, 100, 5, [(1, "Vrai", True)])
+    app.session_state["current_page"] = "Bilan hebdomadaire"
+    app.run()
+    assert not app.exception
+    assert any(metric.label == "Quiz terminés" and metric.value == "1" for metric in app.metric)
