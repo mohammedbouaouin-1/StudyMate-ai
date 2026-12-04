@@ -18,7 +18,6 @@ def render_summary_tab(
 ) -> None:
     if settings.llm_provider.strip().lower() == "mock":
         st.caption("Mode démonstration : cette synthèse est un exemple, pas une analyse IA réelle.")
-    section_options: list[int | None] = [None] + [sec.id for sec in sections if sec.id is not None]
     section_labels: dict[int | None, str] = {None: "Tout le document"} | {
         sec.id: f"{sec.order_index}. {sec.title}" for sec in sections if sec.id is not None
     }
@@ -27,7 +26,7 @@ def render_summary_tab(
     with col_scope:
         chosen_section_id = st.selectbox(
             "Périmètre de la fiche",
-            options=section_options,
+            options=list(section_labels),
             format_func=lambda sid: section_labels[sid],
             key=f"summary_scope_{doc_id}",
         )
@@ -41,13 +40,13 @@ def render_summary_tab(
 
     cache_key = f"summary_cache_{doc_id}_{chosen_section_id}"
     if generate_clicked:
+        selected = sections
+        title = doc_name
         if chosen_section_id is not None:
-            selected = [s for s in sections if s.id == chosen_section_id]
-            title = selected[0].title if selected else doc_name
-            context, _ = select_course_context(selected, settings.max_context_chars)
-        else:
-            title = doc_name
-            context, _ = select_course_context(sections, settings.max_context_chars)
+            selected = [section for section in sections if section.id == chosen_section_id]
+            if selected:
+                title = selected[0].title
+        context, _ = select_course_context(selected, settings.max_context_chars)
 
         try:
             if not context.strip():
