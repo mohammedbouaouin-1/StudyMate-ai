@@ -1,4 +1,4 @@
-# StudyMate AI — Carnet Noyer
+# StudyMate AI — Carnet solaire
 
 Un carnet d'apprentissage numérique qui transforme les cours en questions, conserve les erreurs et aide à organiser les prochaines révisions. Projet étudiant en Python, Streamlit et SQLite.
 
@@ -15,6 +15,12 @@ python -m streamlit run app/main.py
 ```
 
 Le mode `mock` fonctionne sans clé API pour essayer l'interface. Pour utiliser Gemini, renseignez `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` et un modèle disponible dans `.env`. Ollama est également pris en charge. Ne publiez jamais vos clés API ni vos cours privés.
+
+## Identité visuelle : Carnet solaire
+
+Une palette crème (`#FFF9EF`), papier clair (`#FFFDF8`), miel doux (`#F2D58C`) et encre chaude (`#352D22`). Les titres principaux utilisent DM Serif Display et le texte Manrope, chargés via Google Fonts ; en cas d'indisponibilité, les polices locales Palatino/Georgia et Trebuchet/Segoe UI prennent le relais. Le chargement des polices peut contacter Google, indépendamment du fournisseur IA. Aucun nouveau paquet Python.
+
+Le menu est regroupé en quatre rubriques. L'accueil utilise des raccourcis en grille de deux colonnes, des indicateurs réguliers et un carnet de travail. Sur mobile, la grille d'indicateurs passe en deux colonnes et les formulaires s'empilent.
 
 ## Un tour du carnet
 
@@ -36,7 +42,7 @@ StudyMate-ai/
 │   ├── navigation.py            # Menu et titres
 │   ├── course_labels.py         # Noms de cours affichés
 │   ├── styles.py                # Composants visuels
-│   ├── assets/studymate.css     # Thème marron
+│   ├── assets/studymate.css     # Thème crème et jaune doux
 │   └── views/                   # Interfaces des fonctionnalités
 │       ├── dashboard.py
 │       ├── courses.py
