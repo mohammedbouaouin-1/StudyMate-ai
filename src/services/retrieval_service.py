@@ -32,7 +32,7 @@ class RetrievalService:
 
         cleaned_query = query.strip()
         if not cleaned_query:
-            return [self._to_passage(sec, 0.0) for sec in sections[:top_k]]
+            return []
 
         corpus = [f"{sec.title}\n{sec.content}" for sec in sections]
         try:
@@ -42,12 +42,11 @@ class RetrievalService:
                 ngram_range=(1, 2),
                 sublinear_tf=True,
             )
-            matrix = vectorizer.fit_transform([*corpus, cleaned_query])
-            doc_vectors = matrix[:-1]
-            query_vector = matrix[-1]
+            doc_vectors = vectorizer.fit_transform(corpus)
+            query_vector = vectorizer.transform([cleaned_query])
             scores = cosine_similarity(query_vector, doc_vectors).flatten()
         except ValueError:
-            return [self._to_passage(sec, 0.0) for sec in sections[:top_k]]
+            return []
 
         ranked = sorted(
             zip(sections, scores, strict=True),
@@ -56,11 +55,11 @@ class RetrievalService:
         )
 
         if all(float(score) <= 0.0 for _, score in ranked):
-            return [self._to_passage(sec, 0.0) for sec in sections[:top_k]]
+            return []
 
         return [
             self._to_passage(sec, round(float(score), 4))
-            for sec, score in ranked[:top_k]
+            for sec, score in ranked[:top_k] if float(score) > 0.0
         ]
 
     @staticmethod
