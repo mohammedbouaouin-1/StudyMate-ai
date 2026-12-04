@@ -90,3 +90,15 @@ def test_submit_attempt_rejects_incomplete_answers(tmp_path: Path) -> None:
             quiz_id=quiz_id,
             answers_by_question_id={questions[0].id: questions[0].correct_answer},
         )
+
+
+def test_recent_attempts_limit(tmp_path: Path) -> None:
+    _, service, quiz_repo, attempts, doc_id, quiz_id = _setup_quiz(tmp_path)
+    questions = quiz_repo.get_quiz_questions(quiz_id)
+    answers = {question.id: question.correct_answer for question in questions}
+    for _ in range(6):
+        service.submit_attempt(quiz_id, answers)
+    all_attempts = attempts.list_attempts(document_id=doc_id)
+    assert len(all_attempts) == 6
+    assert attempts.list_attempts(document_id=doc_id, limit=4) == all_attempts[:4]
+    assert attempts.list_attempts(limit=0) == []
