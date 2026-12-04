@@ -106,3 +106,49 @@ def test_knowledge_map_opens_targeted_quiz(app):
     next(button for button in app.button if button.label == "Travailler cette notion").click().run()
     assert not app.exception
     assert app.session_state["current_page"] == "Générer un quiz"
+
+
+def test_sample_import_and_duplicate(app):
+    from src.repository.document_repository import DocumentRepository
+
+    repository = DocumentRepository(Database(Path(os.environ["DATABASE_PATH"])))
+    initial_count = len(repository.list_documents())
+    app.session_state["current_page"] = "Mes cours"
+    app.run()
+    next(button for button in app.button if button.label == "Charger le cours d'exemple").click().run()
+    assert not app.exception
+    assert len(repository.list_documents()) == initial_count + 1
+    next(button for button in app.button if button.label == "Charger le cours d'exemple").click().run()
+    assert not app.exception
+    assert len(repository.list_documents()) == initial_count + 1
+
+
+def test_annotation_and_summary(app):
+    from src.repository.notebook_repository import NotebookRepository
+
+    app.session_state["current_page"] = "Mes cours"
+    app.run()
+    next(area for area in app.text_area if area.label == "Ma note personnelle").set_value("Mon exemple de liste.")
+    next(button for button in app.button if button.label == "Garder dans mes marges").click().run()
+    assert not app.exception
+    notebook = NotebookRepository(Database(Path(os.environ["DATABASE_PATH"])))
+    assert notebook.get_note(1) == "Mon exemple de liste."
+    next(button for button in app.button if button.label == "Générer la fiche").click().run()
+    assert not app.exception
+    assert app.session_state["summary_cache_1_None"] is not None
+
+
+def test_generate_then_open_quiz(app):
+    from src.repository.quiz_repository import QuizRepository
+
+    app.session_state["current_page"] = "Générer un quiz"
+    app.run()
+    next(button for button in app.button if button.label == "Générer le quiz").click().run()
+    assert not app.exception
+    quiz_id = app.session_state["last_generated_quiz_id"]
+    repository = QuizRepository(Database(Path(os.environ["DATABASE_PATH"])))
+    assert len(repository.get_quiz_questions(quiz_id)) == 5
+    next(button for button in app.button if button.label == "Passer ce quiz maintenant").click().run()
+    assert not app.exception
+    assert app.session_state["current_page"] == "Passer un quiz"
+    assert f"quiz_session_{quiz_id}" in app.session_state
