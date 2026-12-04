@@ -18,8 +18,12 @@ def render_flashcards_view(
         st.info("Importez un cours et générez un quiz pour obtenir vos premières fiches.")
         return
 
+    target = st.session_state.pop("flashcard_target_doc", None)
+    doc_ids = list(documents)
+    if target in documents:
+        st.session_state["flashcard_doc"] = target
     doc_id = st.selectbox(
-        "Cours à réviser", list(documents),
+        "Cours à réviser", doc_ids, key="flashcard_doc",
         format_func=lambda identifier: f"#{identifier} — {documents[identifier]}",
     )
     cards = {}
