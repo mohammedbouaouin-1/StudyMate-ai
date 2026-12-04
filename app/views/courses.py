@@ -35,7 +35,7 @@ def _render_upload_section(
     max_file_size_mb: int,
 ) -> None:
     with st.container(border=True):
-        st.subheader("Ajouter un support de cours")
+        st.subheader("Un nouveau cours sur le bureau")
         st.caption(f"Formats acceptés : PDF (texte), TXT, Markdown · taille max {max_file_size_mb} Mo")
 
         uploaded = st.file_uploader(
@@ -116,10 +116,10 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
     documents = doc_repo.list_documents()
 
     if not documents:
-        st.info("Aucun document importé pour le moment. Chargez un PDF ou le cours d'exemple ci-dessus.")
+        st.info("Votre bibliothèque est encore vide. Déposez un de vos cours, ou ouvrez le cours d’exemple pour essayer.")
         return
 
-    search = st.text_input("Rechercher un cours", placeholder="Nom du cours…").strip().casefold()
+    search = st.text_input("Rechercher un cours", placeholder="Retrouver un cours par son nom…").strip().casefold()
     documents = [doc for doc in documents if search in doc.name.casefold()]
     if not documents:
         st.info("Aucun cours ne correspond à cette recherche.")
