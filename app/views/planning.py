@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 import pandas as pd
 import streamlit as st
 
+from app.navigation import go_to
 from src.repository.document_repository import DocumentRepository
 from src.repository.flashcard_repository import FlashcardRepository
 from src.repository.quiz_repository import QuizRepository
@@ -50,12 +51,10 @@ def render_planning_view(
 
     if due_cards and st.button("Réviser mes fiches", type="primary"):
         st.session_state["flashcard_target_doc"] = question_docs[min(due_cards)]
-        st.session_state["current_page"] = "Fiches de révision"
-        st.rerun()
+        go_to("Fiches de révision")
 
     if st.button("Préparer une courte séance"):
-        st.session_state["current_page"] = "Rendez-vous"
-        st.rerun()
+        go_to("Rendez-vous")
 
     st.subheader("Les sept prochains jours, sur le papier")
     week = [today + timedelta(days=i) for i in range(7)]
@@ -88,8 +87,7 @@ def render_planning_view(
                     "doc_id": topic_docs[item.topic_id],
                     "topic": item.topic_name,
                 }
-                st.session_state["current_page"] = "Générer un quiz"
-                st.rerun()
+                go_to("Générer un quiz")
 
     if schedule:
         export = pd.DataFrame([
