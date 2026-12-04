@@ -1,7 +1,6 @@
 """Menu du carnet et textes des pages, indépendants de la logique métier."""
 import streamlit as st
 
-from app.styles import LOGO_SVG, render_html
 
 PAGES: dict[str, tuple[str, str, str]] = {
     "Accueil": (
@@ -82,19 +81,11 @@ def go_to(page: str) -> None:
 
 def render_sidebar(current_page: str, totals: dict[str, int], attempts_count: int) -> None:
     with st.sidebar:
-        render_html(
-            f"""
-            <div class="sm-brand">
-                <div class="sm-brand-mark">{LOGO_SVG}</div>
-                <div>
-                    <div class="sm-brand-name">StudyMate</div>
-                    <div class="sm-brand-sub">Un peu mieux, chaque jour</div>
-                </div>
-            </div>
-            """
-        )
+        st.title("StudyMate")
+        st.caption("Un peu mieux, chaque jour")
+        st.divider()
         for group_name, pages in MENU_GROUPS:
-            render_html(f'<div class="sm-section-label">{group_name}</div>')
+            st.caption(group_name)
             for page_name in pages:
                 is_active = page_name == current_page
                 if st.button(
