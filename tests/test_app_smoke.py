@@ -36,7 +36,7 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("page", [
     "Accueil", "Mes cours", "Tuteur IA", "Générer un quiz",
-    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs",
+    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs", "Rendez-vous",
 ])
 def test_page_renders(app, page):
     app.session_state["current_page"] = page
@@ -82,3 +82,14 @@ def test_mistake_notebook_retry(app):
     next(button for button in app.button if button.label == "Carnet d’erreurs").click().run()
     assert not app.exception
     assert any(metric.label == "Retrouvées depuis" and metric.value == "1" for metric in app.metric)
+
+
+def test_short_revision_session(app):
+    app.session_state["current_page"] = "Rendez-vous"
+    app.run()
+    next(button for button in app.button if button.label == "Préparer mon rendez-vous").click().run()
+    assert not app.exception
+    next(button for button in app.button if button.label == "Retourner la fiche").click().run()
+    next(button for button in app.button if button.label == "Bien retenue").click().run()
+    assert not app.exception
+    assert any(button.label == "Un autre rendez-vous" for button in app.button)
