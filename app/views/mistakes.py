@@ -1,17 +1,14 @@
 """Le carnet d'erreurs : comprendre, puis retenter le quiz original."""
-import html
-
 import streamlit as st
 
 from app.navigation import go_to
-from app.styles import render_html, render_question
 from src.repository.notebook_repository import NotebookRepository
 
 
 def render_mistakes_view(repository: NotebookRepository) -> None:
     mistakes = repository.list_mistakes()
     if not mistakes:
-        render_html('<div class="sm-notebook"><div class="sm-kicker">Une page encore blanche</div><div class="sm-serif">Chaque erreur est une piste.</div><p>Après un quiz, vos réponses incorrectes se retrouveront ici, avec leur correction.</p></div>')
+        st.info("Après un quiz, vos réponses incorrectes se retrouveront ici, avec leur correction.")
         if st.button("Ouvrir un quiz", type="primary"):
             go_to("Passer un quiz")
         return
@@ -41,14 +38,13 @@ def render_mistakes_view(repository: NotebookRepository) -> None:
         with st.container(border=True):
             st.caption(f"{mistake.document_name} · {mistake.topic_name} · {mistake.error_count} erreur(s)")
             status = "Retrouvée" if mistake.resolved else "À reprendre"
-            style = "sage" if mistake.resolved else "crimson"
-            render_html(f'<span class="sm-pill sm-pill-{style}">{status}</span>')
-            render_question(mistake.statement)
+            st.caption(status)
+            st.subheader(mistake.statement)
             with st.expander("Revenir sur ma réponse"):
                 st.caption("Ce que j'avais répondu")
-                render_html(f'<div class="sm-answer-wrong">{html.escape(mistake.student_answer)}</div>')
+                st.error(mistake.student_answer)
                 st.caption("Ce qu'il fallait retrouver")
-                render_html(f'<div class="sm-answer-right">{html.escape(mistake.correct_answer)}</div>')
+                st.success(mistake.correct_answer)
                 st.write(mistake.explanation)
                 if mistake.source_excerpt:
                     st.caption("Passage associé dans le cours")
