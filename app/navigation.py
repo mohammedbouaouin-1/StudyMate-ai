@@ -67,6 +67,14 @@ PAGES: dict[str, tuple[str, str, str]] = {
 }
 
 
+MENU_GROUPS = [
+    ("Mon espace", ["Accueil", "Mes cours", "Tuteur IA"]),
+    ("S’entraîner", ["Générer un quiz", "Passer un quiz", "Fiches de révision", "Carnet d’erreurs"]),
+    ("S’organiser", ["Rendez-vous", "Planning", "Fil des connaissances"]),
+    ("Comprendre", ["Suivi & ML", "Paramètres"]),
+]
+
+
 def go_to(page: str) -> None:
     st.session_state["current_page"] = page
     st.rerun()
@@ -80,45 +88,26 @@ def render_sidebar(current_page: str, totals: dict[str, int], attempts_count: in
                 <div class="sm-brand-mark">{LOGO_SVG}</div>
                 <div>
                     <div class="sm-brand-name">StudyMate</div>
-                    <div class="sm-brand-sub">Le carnet qui vous suit</div>
+                    <div class="sm-brand-sub">Un peu mieux, chaque jour</div>
                 </div>
             </div>
-            <div class="sm-section-label">Les onglets du carnet</div>
             """
         )
-        for page_name in PAGES:
-            is_active = page_name == current_page
-            if (
-                st.button(
+        for group_name, pages in MENU_GROUPS:
+            render_html(f'<div class="sm-section-label">{group_name}</div>')
+            for page_name in pages:
+                is_active = page_name == current_page
+                if st.button(
                     page_name,
                     key=f"nav_{page_name}",
                     type="primary" if is_active else "secondary",
                     use_container_width=True,
-                )
-                and not is_active
-            ):
-                go_to(page_name)
+                ) and not is_active:
+                    go_to(page_name)
+
         render_html(
-            f"""
-            <div class="sm-section-label" style="margin-top:1.35rem;">Dans mon carnet</div>
-            <div class="sm-sidebar-stats">
-                <div class="sm-mini-stat">
-                    <div class="sm-mini-stat-val">{totals['documents']}</div>
-                    <div class="sm-mini-stat-lbl">Cours</div>
-                </div>
-                <div class="sm-mini-stat">
-                    <div class="sm-mini-stat-val">{totals['topics']}</div>
-                    <div class="sm-mini-stat-lbl">Notions</div>
-                </div>
-                <div class="sm-mini-stat">
-                    <div class="sm-mini-stat-val">{totals['quizzes']}</div>
-                    <div class="sm-mini-stat-lbl">Quiz</div>
-                </div>
-                <div class="sm-mini-stat">
-                    <div class="sm-mini-stat-val">{attempts_count}</div>
-                    <div class="sm-mini-stat-lbl">Sessions</div>
-                </div>
-            </div>
-            """
+            f'<div class="sm-sidebar-note"><strong>Mon carnet</strong><br>'
+            f'{totals["documents"]} cours · {totals["topics"]} notions<br>'
+            f'{totals["quizzes"]} quiz · {attempts_count} séances</div>'
         )
         st.caption("Données locales · SQLite")
