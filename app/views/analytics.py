@@ -1,11 +1,11 @@
 import html
-import time
 from datetime import UTC, datetime
 
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from app.navigation import go_to
 from app.course_labels import document_labels
 from app.styles import priority_pill_html, render_html, render_stat_strip
 from app.views.ml_lab import render_ml_lab
@@ -138,10 +138,7 @@ def render_analytics_view(
                             )
                         st.session_state["active_doc_id"] = selected_doc_id
                         st.session_state["active_quiz_id"] = res.quiz_id
-                        st.session_state["quiz_start_time"] = time.monotonic()
-                        st.session_state.pop("last_correction", None)
-                        st.session_state["current_page"] = "Passer un quiz"
-                        st.rerun()
+                        go_to("Passer un quiz")
                     except (LLMError, ValueError) as exc:
                         st.error(str(exc))
 
