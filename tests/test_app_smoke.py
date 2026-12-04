@@ -37,7 +37,7 @@ def app(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("page", [
     "Accueil", "Mes cours", "Tuteur IA", "Générer un quiz",
-    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs", "Rendez-vous", "Fil des connaissances",
+    "Passer un quiz", "Fiches de révision", "Planning", "Suivi & ML", "Paramètres", "Carnet d’erreurs", "Rendez-vous", "Fil des connaissances", "Examen blanc", "Réponse libre", "Bilan hebdomadaire",
 ])
 def test_page_renders(app, page):
     app.session_state["current_page"] = page
@@ -80,6 +80,7 @@ def test_mistake_notebook_retry(app):
     app.radio[0].set_value("Vrai").run()
     next(button for button in app.button if button.label == "Terminer et corriger").click().run()
     assert not app.exception
+    next(button for button in app.button if button.label == "Réviser").click().run()
     next(button for button in app.button if button.label == "Carnet d’erreurs").click().run()
     assert not app.exception
     assert any(metric.label == "Retrouvées depuis" and metric.value == "1" for metric in app.metric)
@@ -164,3 +165,26 @@ def test_overview_includes_answers_without_topic(app):
     assert analytics.get_overview().total_answers == 1
     assert analytics.get_overview(document_id=1).total_answers == 1
     assert analytics.get_overview(document_id=999).total_answers == 0
+
+
+def test_goal_saved_and_daily_plan(app):
+    from src.repository.goal_repository import GoalRepository
+    db = Database(Path(os.environ["DATABASE_PATH"]))
+    with db.connect() as conn:
+        conn.execute("INSERT INTO topics(document_id, section_id, name) VALUES (1, 1, 'Listes')")
+    app.session_state["current_page"] = "Accueil"
+    app.run()
+    next(button for button in app.button if button.label == "Enregistrer mon objectif").click().run()
+    assert not app.exception
+    assert GoalRepository(db).list_goals()[0].daily_minutes == 30
+    assert any("Listes" in item.value for item in app.text)
+
+
+def test_written_practice(app):
+    app.session_state["current_page"] = "Réponse libre"
+    app.run()
+    assert not app.exception
+    app.text_area[0].set_value("On peut modifier les listes.").run()
+    next(button for button in app.button if button.label == "Comparer ma réponse").click().run()
+    assert not app.exception
+    assert any("Éléments de correction" in item.value for item in app.subheader)
