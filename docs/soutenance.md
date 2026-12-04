@@ -41,8 +41,7 @@ Ne pas commencer par lire tous les fichiers ligne par ligne. Suivre d'abord un p
 |---|---|
 | app/main.py | Création des services, configuration, appel de la page active. |
 | app/navigation.py | Titres, menu et changements de page. |
-| app/styles.py | Composants visuels et chargement du CSS. |
-| app/assets/studymate.css | Palette crème et jaune doux, papier, lisibilité et responsive. |
+| .streamlit/config.toml | Palette crème et jaune doux, thème natif. |
 | app/course_labels.py | Libellés uniques pour les cours ayant le même nom. |
 | app/views/dashboard.py | Progression et accès rapides. |
 | app/views/courses.py | Import, bibliothèque, chapitres et annotations. |
@@ -54,7 +53,7 @@ Ne pas commencer par lire tous les fichiers ligne par ligne. Suivre d'abord un p
 | app/views/mistakes.py | Questions ratées et retour au quiz original. |
 | app/views/revision_session.py | Séance courte et bilan d'auto-évaluation. |
 | app/views/planning.py | Dates et révisions à venir. |
-| app/views/knowledge_map.py | Carte cours-chapitres-notions. |
+| app/views/knowledge_map.py | Exploration cours-chapitres-notions par sections dépliables. |
 | app/views/analytics.py | Résultats personnels et recommandations. |
 | app/views/ml_lab.py | Paramètres et résultats de l'expérience simulée. |
 | app/views/settings.py | Fournisseur actif et confidentialité. |
