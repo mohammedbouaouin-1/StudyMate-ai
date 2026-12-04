@@ -6,6 +6,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from app.course_labels import document_labels
 from app.styles import priority_pill_html, render_html, render_stat_strip
 from app.views.ml_lab import render_ml_lab
 from src.config import Settings
@@ -37,22 +38,13 @@ def render_analytics_view(
     analytics_service: AnalyticsService,
     recommender: RecommendationService,
 ) -> None:
-    documents = doc_repo.list_documents()
-
-    if not documents:
+    labels = document_labels(doc_repo)
+    if not labels:
         st.info("Importez un cours et réalisez un quiz pour visualiser vos statistiques.")
         return
 
-    name_counts: dict[str, int] = {}
-    for doc in documents:
-        name_counts[doc.name] = name_counts.get(doc.name, 0) + 1
-
-    doc_options: list[int | None] = [None] + [doc.id for doc in documents if doc.id is not None]
-    doc_labels: dict[int | None, str] = {None: "Tous les cours"} | {
-        doc.id: f"#{doc.id} — {doc.name}" if name_counts[doc.name] > 1 else doc.name
-        for doc in documents
-        if doc.id is not None
-    }
+    doc_options = [None, *labels]
+    doc_labels = {None: "Tous les cours", **labels}
     selected_doc_id = st.selectbox(
         "Périmètre d'analyse",
         options=doc_options,
@@ -261,21 +253,21 @@ def render_analytics_view(
                     last = last.replace(tzinfo=UTC)
                 days_since = max(0.0, (now - last).total_seconds() / 86400.0)
             prev_rate = stat.success_rate if stat.attempts_count > 0 else 0.5
-            pred_prob = live_predictor.predict_success_probability(
-                attempts_count=stat.attempts_count,
-                prev_success_rate=prev_rate,
-                days_since_last=days_since,
-                difficulty_code=1,
-            ) if live_predictor is not None else None
-            schedule_rows.append(
-                {
-                    "Notion": item.topic_name,
-                    "Échéance": item.due_label,
-                    "Intervalle SM-2": f"{item.interval_days} j" if item.interval_days else "—",
-                    "Facteur facilité": item.ease_factor,
-                    **({"Estimation simulée (niveau moyen)": f"{pred_prob * 100:.0f} %"} if pred_prob is not None else {}),
-                }
-            )
+            row = {
+                "Notion": item.topic_name,
+                "Échéance": item.due_label,
+                "Intervalle (heuristique)": f"{item.interval_days} j" if item.interval_days else "—",
+                "Facteur facilité": item.ease_factor,
+            }
+            if live_predictor is not None:
+                probability = live_predictor.predict_success_probability(
+                    attempts_count=stat.attempts_count,
+                    prev_success_rate=prev_rate,
+                    days_since_last=days_since,
+                    difficulty_code=1,
+                )
+                row["Estimation simulée (niveau moyen)"] = f"{probability * 100:.0f} %"
+            schedule_rows.append(row)
         st.dataframe(
             pd.DataFrame(schedule_rows),
             use_container_width=True,
