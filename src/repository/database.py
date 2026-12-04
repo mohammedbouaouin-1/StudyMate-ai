@@ -112,6 +112,13 @@ CREATE TABLE IF NOT EXISTS section_notes (
     FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS study_goals (
+    document_id INTEGER PRIMARY KEY,
+    exam_date TEXT NOT NULL,
+    daily_minutes INTEGER NOT NULL CHECK (daily_minutes BETWEEN 5 AND 120),
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_answers_question_latest ON answers(question_id, id DESC);
 
 CREATE VIEW IF NOT EXISTS topic_stats AS
