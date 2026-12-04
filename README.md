@@ -156,3 +156,17 @@ Les tests de sélection vérifient les priorités, le budget, les doublons et l'
 La carte circulaire (Plotly Sunburst) représente les liens réellement enregistrés : cours → chapitres → notions. Les notions sans chapitre associé restent dans une catégorie distincte. Chaque secteur extérieur a la même valeur ; la taille d'un chapitre représente son nombre de notions, pas un score. Les couleurs réutilisent les statuts calculés par AnalyticsService à partir des réponses aux quiz. Le nombre de réponses et la confiance indicative sont affichés dans le détail. Le filtre reconstruit la carte sans modifier les données. Une action ouvre un quiz ciblé. Aucun lien de causalité ni prérequis n'est inféré.
 
 Le code se trouve dans `src/services/knowledge_map.py` (construction des données) et `app/views/knowledge_map.py` (affichage). Aucun nouveau package n'est requis.
+
+## Recherche RAG et qualité des quiz
+
+La recherche découpe les sections en fenêtres d'environ 1000 caractères avec un chevauchement de 120 caractères maximum (pour les mots de longueur ordinaire). TF-IDF est calculé sur ces fenêtres après normalisation des accents et retrait de mots courants. La similarité cosinus classe les passages, et les doublons textuels sont écartés. Les pages affichées sont celles de la section parente. Une recherche lexicale ne reconnaît pas forcément les synonymes et ne prouve pas la pertinence sémantique.
+
+Le contexte des quiz généraux est réparti entre les chapitres sous un budget de caractères, tandis qu'un quiz ciblé sélectionne les passages pertinents. Un cours très long reste nécessairement échantillonné. Les QCM doivent avoir quatre choix distincts, les vrai/faux deux choix attendus ; les notions hors liste sont rejetées plutôt que réattribuées arbitrairement. Un quiz peut contenir moins de questions que demandé si certaines sont rejetées. Les extraits non vérifiables sont retirés, sans prétendre certifier la bonne réponse.
+
+### Évaluation locale de la recherche
+
+```powershell
+python -m scripts.evaluate_retrieval
+````
+
+Le banc d'essai utilise neuf questions prédéfinies sur un petit corpus fictif de Machine Learning, dont deux hors sujet. Hit@3 mesure la présence d'au moins une section pertinente, Recall@3 la fraction des sections attendues retrouvées, MRR@3 le rang du premier résultat pertinent, et le rejet hors sujet la fraction des questions sans réponse pour lesquelles aucun passage n'est renvoyé. Ces métriques sont calculées sans LLM ; elles ne mesurent ni la qualité des réponses générées, ni une performance généralisable à tous les cours. Une validation humaine sur de vrais documents reste nécessaire.
