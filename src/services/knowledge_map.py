@@ -11,21 +11,12 @@ STATUS_LABELS = {
     "plutot_maitrisee": "Plutôt maîtrisée",
 }
 
-STATUS_COLORS = {
-    "non_evaluee": "#E8DFC9",
-    "a_revoir": "#B66A50",
-    "en_progression": "#E6BB59",
-    "plutot_maitrisee": "#86A080",
-}
-
-
 @dataclass(frozen=True)
 class KnowledgeNode:
     id: str
     parent: str
     label: str
     value: int
-    color: str
     detail: str
 
 
@@ -36,7 +27,7 @@ def build_knowledge_map(
     stats: list[TopicStatsSchema],
     status_filter: str | None = None,
 ) -> list[KnowledgeNode]:
-    """Un secteur par notion ; la taille représente un nombre, pas un score."""
+    """Construit les groupes de notions et leurs résultats."""
     stats_by_id = {item.topic_id: item for item in stats}
     section_by_id = {section.id: section for section in sections if section.id is not None}
     groups = {}
@@ -54,12 +45,12 @@ def build_knowledge_map(
     if not total:
         return []
 
-    nodes = [KnowledgeNode("course", "", course_name, total, "#D8AD52",
+    nodes = [KnowledgeNode("course", "", course_name, total,
                            f"{total} notion(s)")]
     for section_id, group in groups.items():
         parent = f"section_{section_id}" if section_id is not None else "section_unassigned"
         title = section_by_id[section_id].title if section_id is not None else "Sans chapitre associé"
-        nodes.append(KnowledgeNode(parent, "course", title, len(group), "#F1D79B",
+        nodes.append(KnowledgeNode(parent, "course", title, len(group),
                                    f"{len(group)} notion(s)"))
         for topic, result, status in group:
             detail = STATUS_LABELS[status]
@@ -68,5 +59,5 @@ def build_knowledge_map(
                 if result.attempts_count < 3:
                     detail += " · peu de réponses"
             nodes.append(KnowledgeNode(f"topic_{topic.id}", parent, topic.name, 1,
-                                       STATUS_COLORS[status], detail))
+                                       detail))
     return nodes
