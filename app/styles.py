@@ -8,7 +8,8 @@ CSS_PATH = Path(__file__).with_name("assets") / "studymate.css"
 LOGO_SVG = (
     '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" '
     'stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-    '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>'
+    '<path d="M5 3h14v18H5zM8 3v18M11 8h5M11 12h5"/>'
+    '<path d="m12 16 1.5 1.5L17 14"/>'
     "</svg>"
 )
 
@@ -32,7 +33,7 @@ def render_page_header(
 ) -> None:
     is_mock = provider.strip().lower() == "mock"
     if is_mock:
-        pill_cls, dot_cls, label = "sm-pill-mock", "sm-dot-ochre", "Mode démonstration"
+        pill_cls, dot_cls, label = "sm-pill-mock", "sm-dot-ochre", "Carnet d’essai"
     else:
         pill_cls, dot_cls = "sm-pill-live", "sm-dot-sage"
         label = f"{provider.capitalize()} · {model_name}" if model_name else provider.capitalize()
