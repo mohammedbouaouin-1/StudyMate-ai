@@ -49,11 +49,12 @@ def render_planning_view(
     columns[1].metric("Fiches à réviser", len(due_cards))
     columns[2].metric("Notions planifiées", len(schedule) - len(due_topics))
 
-    if due_cards and st.button("Réviser mes fiches", type="primary"):
+    left, right = st.columns(2)
+    if left.button("Réviser mes fiches", type="primary", disabled=not due_cards, use_container_width=True):
         st.session_state["flashcard_target_doc"] = question_docs[min(due_cards)]
         go_to("Fiches de révision")
 
-    if st.button("Préparer une courte séance"):
+    if right.button("Préparer une courte séance", use_container_width=True):
         go_to("Rendez-vous")
 
     st.subheader("Les sept prochains jours, sur le papier")
@@ -66,7 +67,7 @@ def render_planning_view(
             for qid in question_ids
         )
         rows.append({"Date": day.isoformat(), "Notions": count_topics, "Fiches": count_cards})
-    st.bar_chart(pd.DataFrame(rows).set_index("Date"), color=["#805236", "#C49A70"])
+    st.bar_chart(pd.DataFrame(rows).set_index("Date"), color=["#9D762E", "#E7C573"])
     st.caption("Les révisions en retard sont regroupées sur aujourd'hui.")
 
     st.subheader("Les rendez-vous avec vos notions")
@@ -79,10 +80,10 @@ def render_planning_view(
         st.success("Aucune notion à réviser dans cette période.")
     for item in visible:
         with st.container(border=True):
-            left, right = st.columns([3, 1])
+            left, right = st.columns([3, 1], vertical_alignment="center")
             left.text(item.topic_name)
             left.caption(f"{item.due_label} · {item.next_review_date:%d/%m/%Y}")
-            if item.topic_id in topic_docs and right.button("Réviser", key=f"plan_{item.topic_id}"):
+            if item.topic_id in topic_docs and right.button("Réviser", key=f"plan_{item.topic_id}", use_container_width=True):
                 st.session_state["quiz_target"] = {
                     "doc_id": topic_docs[item.topic_id],
                     "topic": item.topic_name,
