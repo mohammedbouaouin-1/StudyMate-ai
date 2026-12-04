@@ -61,3 +61,7 @@ La comparaison linéaire/adaptative utilise les mêmes graines et le même budge
 python -m scripts.evaluate_ml
 ```
 
+
+## Objectifs et parcours guidé
+
+La table `study_goals` conserve une date d’examen et un budget quotidien par cours. `GoalRepository` assure la lecture et la mise à jour. `daily_plan.py` répartit le temps entre trois notions au maximum, classées par le score de priorité existant. Il s’agit d’une proposition indicative pour un cours choisi, pas d’une optimisation globale des examens. L’examen blanc utilise les questions déjà disponibles et conserve temporairement ses réponses dans la session Streamlit. Le retour IA sur une réponse libre est facultatif, sans notation automatique. Le bilan hebdomadaire utilise les tentatives de quiz enregistrées pendant les sept derniers jours. Les profils simulés restent distincts d’une étude réelle avec consentement et données annotées.
