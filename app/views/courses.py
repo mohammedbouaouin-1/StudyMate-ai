@@ -1,11 +1,9 @@
-import html
 import re
 import sqlite3
 from pathlib import Path
 
 import streamlit as st
 
-from app.styles import render_html, render_stat_strip
 from src.config import Settings
 from src.models.schemas import SectionSchema
 from src.repository.document_repository import DocumentRepository
@@ -166,16 +164,13 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
     page_numbers = [
         p for s in sections for p in (s.page_start, s.page_end) if p is not None
     ]
-    total_pages = max(page_numbers) if page_numbers else 1
+    total_pages = max(page_numbers) if page_numbers else None
 
-    render_stat_strip(
-        [
-            ("Pages", str(total_pages), "Document source"),
-            ("Volume", f"{selected_doc.char_count:,}", "Caractères extraits"),
-            ("Sections", str(len(sections)), "Blocs structurés"),
-            ("Notions", str(len(topics)), "Thèmes suivis"),
-        ]
-    )
+    a, b, c, d = st.columns(4)
+    a.metric("Pages repérées", total_pages if page_numbers else "—")
+    b.metric("Caractères", f"{selected_doc.char_count:,}")
+    c.metric("Sections", len(sections))
+    d.metric("Notions", len(topics))
 
     tab_sections, tab_topics, tab_summary, tab_notes = st.tabs(
         [f"Sections ({len(sections)})", f"Notions ({len(topics)})", "Fiche de synthèse", "Dans les marges"]
@@ -220,11 +215,8 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
 
     with tab_topics:
         if topics:
-            chips = "".join(
-                f'<span class="sm-chip">{html.escape(topic.name)}</span>'
-                for topic in topics
-            )
-            render_html(f'<div class="sm-chip-list">{chips}</div>')
+            for topic in topics:
+                st.text(topic.name)
 
         with st.form(key=f"add_topic_form_{selected_id}", clear_on_submit=True):
             col_input, col_btn = st.columns([4, 1])
