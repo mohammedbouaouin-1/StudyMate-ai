@@ -1,12 +1,10 @@
 """Passer un quiz, conserver les réponses et afficher la correction."""
-import html
 import time
 
 import streamlit as st
 
 from app.navigation import go_to
 from app.course_labels import document_labels
-from app.styles import render_html, render_question
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
@@ -102,7 +100,7 @@ def render_quiz_runner(
     progress = st.empty()
     with st.container(border=True):
         st.caption(f"Question {position + 1} / {total} · {question.topic_name} · {question.difficulty}")
-        render_question(question.statement)
+        st.subheader(question.statement)
         saved_answer = answers.get(question.id)
         widget_key = f"quiz_choice_{selected_quiz_id}_{question.id}"
         choice = st.radio(
@@ -150,63 +148,28 @@ def render_quiz_runner(
 
 
 def _render_correction(result: AttemptCorrectionResult) -> None:
+    st.subheader(f"Correction · Tentative #{result.attempt_id}")
+    a, b, c = st.columns(3)
+    a.metric("Score", f"{result.score:.1f} %")
+    b.metric("Bonnes réponses", f"{result.correct_answers}/{result.total_questions}")
+    c.metric("Durée", f"{result.duration_seconds:.0f} s" if result.duration_seconds else "—")
     if result.score >= 80:
-        banner_class = "sm-score-high"
-        summary_msg = "Vous avez retrouvé l’essentiel sans le cours. Relisez les réponses qui vous ont fait hésiter."
+        st.success("Vous avez retrouvé l'essentiel.")
     elif result.score >= 50:
-        banner_class = "sm-score-mid"
-        summary_msg = "Une partie du cours est bien retenue. Les erreurs indiquent où reprendre."
+        st.info("Reprenez les questions qui vous ont fait hésiter.")
     else:
-        banner_class = "sm-score-low"
-        summary_msg = "Ce chapitre demande encore un peu de travail. Reprenez les explications une par une."
-
-    duration_label = f"{result.duration_seconds:.0f} s" if result.duration_seconds else "—"
-    render_html(
-        f"""
-        <div class="sm-score-box {banner_class}">
-            <div>
-                <div class="sm-serif" style="font-size:1.25rem; font-weight:600;">
-                    Correction · Tentative #{result.attempt_id} — {result.score:.1f} %
-                </div>
-                <div style="font-size:0.9rem; margin-top:0.2rem;">{summary_msg}</div>
-            </div>
-            <div style="font-size:0.9rem; font-weight:600;">
-                {result.correct_answers} / {result.total_questions} justes · {duration_label}
-            </div>
-        </div>
-        """
-    )
+        st.warning("Ce chapitre mérite encore un peu de travail.")
 
     for idx, item in enumerate(result.details, start=1):
-        card_class = "sm-card-ok" if item.is_correct else "sm-card-ko"
-        pill = (
-            '<span class="sm-pill sm-pill-sage">Correct</span>'
-            if item.is_correct
-            else '<span class="sm-pill sm-pill-crimson">Incorrect</span>'
-        )
-        expected_html = (
-            ""
-            if item.is_correct
-            else f"<div><strong>Réponse attendue :</strong> {html.escape(item.correct_answer)}</div>"
-        )
-        excerpt_html = (
-            f'<div class="sm-excerpt">Extrait du cours : « {html.escape(item.source_excerpt)} »</div>'
-            if item.source_excerpt
-            else ""
-        )
-
-        render_html(
-            f"""
-            <div class="sm-card {card_class}">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem;">
-                    <strong>Q{idx}. {html.escape(item.statement)}</strong>
-                    {pill}
-                </div>
-                <div class="sm-meta" style="margin-bottom:0.45rem;">Notion : {html.escape(item.topic_name)}</div>
-                <div><strong>Votre réponse :</strong> {html.escape(item.student_answer)}</div>
-                {expected_html}
-                <div style="margin-top:0.45rem; color:#3D3832;">{html.escape(item.explanation)}</div>
-                {excerpt_html}
-            </div>
-            """
-        )
+        with st.container(border=True):
+            st.text(f"Q{idx}. {item.statement}")
+            st.caption(f"Notion : {item.topic_name}")
+            if item.is_correct:
+                st.success(f"Correct : {item.student_answer}")
+            else:
+                st.error(f"Votre réponse : {item.student_answer}")
+                st.success(f"Réponse attendue : {item.correct_answer}")
+            st.write(item.explanation)
+            if item.source_excerpt:
+                with st.expander("Extrait du cours"):
+                    st.text(item.source_excerpt)
