@@ -141,6 +141,7 @@ def render_analytics_view(
                                 num_questions=5,
                                 difficulty=rec.suggested_difficulty,
                                 question_type="qcm",
+                                focus_query=rec.topic_name if rec.section_id is None else None,
                             )
                         st.session_state["active_doc_id"] = selected_doc_id
                         st.session_state["active_quiz_id"] = res.quiz_id
@@ -168,18 +169,18 @@ def render_analytics_view(
                 markers=True,
                 labels={"started_at": "Date", "score": "Score (%)"},
                 range_y=[0, 105],
-                color_discrete_sequence=["#C85A32"],
+                color_discrete_sequence=["#3659C9"],
             )
             fig_scores.update_traces(
-                fillcolor="rgba(200, 90, 50, 0.12)",
+                fillcolor="rgba(54, 89, 201, 0.12)",
                 line={"width": 2.5},
                 marker={"size": 7},
             )
             fig_scores.update_layout(
-                font={"family": "DM Sans, sans-serif", "color": "#1F1D1A"},
+                font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                yaxis={"gridcolor": "#ECE7DF"},
+                yaxis={"gridcolor": "#DCE4F0"},
                 xaxis={"showgrid": False},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
             )
@@ -199,17 +200,17 @@ def render_analytics_view(
                 color_discrete_map={
                     "Plutôt maîtrisée": "#2F6F56",
                     "En progression": "#C98A2E",
-                    "À revoir": "#C85A32",
+                    "À revoir": "#3659C9",
                     "Non évaluée": "#9A9288",
                 },
                 orientation="h",
                 range_x=[0, 100],
             )
             fig_topics.update_layout(
-                font={"family": "DM Sans, sans-serif", "color": "#1F1D1A"},
+                font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                xaxis={"gridcolor": "#ECE7DF"},
+                xaxis={"gridcolor": "#DCE4F0"},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
                 legend_title_text="",
             )
@@ -245,6 +246,7 @@ def render_analytics_view(
         sr_service = SpacedRepetitionService()
         schedule = sr_service.build_schedule(topic_stats, now=now)
         stats_by_id = {s.topic_id: s for s in topic_stats}
+        st.info("Les probabilités ML sont des estimations issues de données simulées, non validées sur des étudiants réels.")
         live_predictor = _get_trained_predictor()
 
         schedule_rows = []
@@ -284,6 +286,7 @@ def render_analytics_view(
             "Compare en direct la révision linéaire face au moteur adaptatif, puis évalue "
             "LogisticRegression et RandomForest face à la baseline simple."
         )
+        st.caption("Données synthétiques : séparation par étudiant, régression logistique choisie à l’avance. Les scores ne prouvent pas une efficacité réelle.")
         if st.button("Lancer le benchmark ML", key="run_ml_benchmark"):
             with st.spinner("Simulation et entraînement Scikit-learn en cours..."):
                 sim_df = compare_revision_strategies(n_students=25, n_topics=6, n_sessions=15)
@@ -322,10 +325,10 @@ def render_analytics_view(
                     color_discrete_sequence=["#2F6F56"],
                 )
                 fig_imp.update_layout(
-                    font={"family": "DM Sans, sans-serif", "color": "#1F1D1A"},
+                    font={"family": "Segoe UI, sans-serif", "color": "#17243B"},
                     plot_bgcolor="rgba(0,0,0,0)",
                     paper_bgcolor="rgba(0,0,0,0)",
-                    xaxis={"gridcolor": "#ECE7DF"},
+                    xaxis={"gridcolor": "#DCE4F0"},
                     yaxis={"autorange": "reversed"},
                     height=240,
                     margin={"l": 10, "r": 10, "t": 10, "b": 10},
