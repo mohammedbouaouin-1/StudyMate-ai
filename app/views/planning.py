@@ -53,7 +53,7 @@ def render_planning_view(
         st.session_state["current_page"] = "Fiches de révision"
         st.rerun()
 
-    st.subheader("Votre semaine")
+    st.subheader("Les sept prochains jours, sur le papier")
     week = [today + timedelta(days=i) for i in range(7)]
     rows = []
     for day in week:
@@ -63,10 +63,10 @@ def render_planning_view(
             for qid in question_ids
         )
         rows.append({"Date": day.isoformat(), "Notions": count_topics, "Fiches": count_cards})
-    st.bar_chart(pd.DataFrame(rows).set_index("Date"))
+    st.bar_chart(pd.DataFrame(rows).set_index("Date"), color=["#805236", "#C49A70"])
     st.caption("Les révisions en retard sont regroupées sur aujourd'hui.")
 
-    st.subheader("Échéances par notion")
+    st.subheader("Les rendez-vous avec vos notions")
     scope = st.radio("Afficher", ["À réviser", "7 prochains jours", "Toutes"], horizontal=True)
     visible = [
         item for item in schedule
