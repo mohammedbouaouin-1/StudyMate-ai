@@ -1,0 +1,300 @@
+import html
+import time
+
+import streamlit as st
+
+from app.styles import render_html
+from src.config import Settings
+from src.repository.attempt_repository import AttemptRepository
+from src.repository.document_repository import DocumentRepository
+from src.repository.quiz_repository import QuizRepository
+from src.services.llm_service import LLMError, create_llm_provider
+from src.services.quiz_service import AttemptCorrectionResult, QuizService
+
+
+def _document_labels(doc_repo: DocumentRepository) -> dict[int, str]:
+    documents = doc_repo.list_documents()
+    counts: dict[str, int] = {}
+    for doc in documents:
+        counts[doc.name] = counts.get(doc.name, 0) + 1
+    return {
+        doc.id: f"#{doc.id} — {doc.name}" if counts[doc.name] > 1 else doc.name
+        for doc in documents
+        if doc.id is not None
+    }
+
+
+def render_quiz_generator(
+    settings: Settings,
+    doc_repo: DocumentRepository,
+    quiz_repo: QuizRepository,
+    attempt_repo: AttemptRepository,
+) -> None:
+    if settings.llm_provider.strip().lower() == "mock":
+        st.warning(
+            "Mode démonstration (`mock`) actif : les questions générées sont factices. "
+            "Configurez `LLM_PROVIDER=gemini` et `GEMINI_API_KEY` dans `.env` "
+            "pour générer de vraies questions à partir de vos cours."
+        )
+
+    doc_map = _document_labels(doc_repo)
+    if not doc_map:
+        st.info("Importez d'abord un cours dans « Mes cours ».")
+        return
+
+    with st.container(border=True):
+        st.subheader("Paramètres du quiz")
+        selected_doc_id = st.selectbox(
+            "Cours cible",
+            options=list(doc_map.keys()),
+            format_func=lambda doc_id: doc_map[doc_id],
+            key="quiz_gen_doc_select",
+        )
+
+        sections = doc_repo.get_sections(selected_doc_id)
+        section_options: list[int | None] = [None] + [
+            sec.id for sec in sections if sec.id is not None
+        ]
+        section_labels: dict[int | None, str] = {None: "Tout le document"} | {
+            sec.id: f"{sec.order_index}. {sec.title}"
+            for sec in sections
+            if sec.id is not None
+        }
+
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            selected_section_id = st.selectbox(
+                "Chapitre / Section",
+                options=section_options,
+                format_func=lambda sec_id: section_labels[sec_id],
+            )
+        with col2:
+            question_type = st.selectbox(
+                "Type de questions",
+                options=["qcm", "vrai_faux"],
+                format_func=lambda t: "QCM (4 choix)" if t == "qcm" else "Vrai / Faux",
+            )
+        with col3:
+            difficulty = st.selectbox(
+                "Niveau", options=["facile", "moyen", "difficile"], index=1
+            )
+        with col4:
+            num_questions = st.slider("Questions", min_value=2, max_value=10, value=5)
+
+        if st.button("Générer le quiz", type="primary"):
+            try:
+                provider = create_llm_provider(settings)
+                quiz_service = QuizService(provider, doc_repo, quiz_repo, attempt_repo)
+                with st.spinner(f"Génération en cours via {provider.model_name}..."):
+                    result = quiz_service.generate_and_save_quiz(
+                        document_id=selected_doc_id,
+                        section_id=selected_section_id,
+                        num_questions=num_questions,
+                        difficulty=difficulty,
+                        question_type=question_type,
+                    )
+                st.session_state["active_doc_id"] = selected_doc_id
+                st.session_state["active_quiz_id"] = result.quiz_id
+                st.session_state["quiz_start_time"] = time.monotonic()
+                st.session_state["last_generated_quiz_id"] = result.quiz_id
+                st.session_state.pop("last_correction", None)
+                st.success(
+                    f"Quiz #{result.quiz_id} prêt ({len(result.questions)} question(s), "
+                    f"modèle {result.model_name})."
+                )
+            except (LLMError, ValueError) as exc:
+                st.error(str(exc))
+
+    active_qid = st.session_state.get("active_quiz_id")
+    if (
+        active_qid is not None
+        and st.session_state.get("last_generated_quiz_id") == active_qid
+        and st.button("Passer ce quiz maintenant", type="primary")
+    ):
+        st.session_state["current_page"] = "Passer un quiz"
+        st.rerun()
+
+    quizzes = quiz_repo.list_quizzes_for_document(selected_doc_id)
+    if quizzes:
+        st.subheader("Quiz récents pour ce cours")
+        for quiz in quizzes[:5]:
+            q_type = str(quiz.parameters.get("question_type", "qcm")).upper()
+            q_diff = str(quiz.parameters.get("difficulty", "moyen"))
+            q_num = quiz.parameters.get("num_questions", "-")
+            render_html(
+                f"""
+                <div class="sm-card">
+                    <strong>Quiz #{quiz.id}</strong> — {html.escape(q_type)} ({html.escape(str(q_num))} questions)
+                    <div class="sm-meta">
+                        Niveau : {html.escape(q_diff)} · Modèle : {html.escape(quiz.model_name)} · Créé le {html.escape(quiz.created_at)}
+                    </div>
+                </div>
+                """
+            )
+
+
+def render_quiz_runner(
+    settings: Settings,
+    doc_repo: DocumentRepository,
+    quiz_repo: QuizRepository,
+    attempt_repo: AttemptRepository,
+) -> None:
+    doc_map = _document_labels(doc_repo)
+    if not doc_map:
+        st.info("Importez un cours et générez un quiz avant de commencer.")
+        return
+
+    doc_ids = list(doc_map.keys())
+    active_doc_id = st.session_state.get("active_doc_id")
+    default_doc_idx = doc_ids.index(active_doc_id) if active_doc_id in doc_ids else 0
+
+    col_doc, col_quiz = st.columns([2, 3])
+    with col_doc:
+        selected_doc_id = st.selectbox(
+            "Cours",
+            options=doc_ids,
+            index=default_doc_idx,
+            format_func=lambda doc_id: doc_map[doc_id],
+            key="runner_doc_select",
+        )
+
+    quizzes = quiz_repo.list_quizzes_for_document(selected_doc_id)
+    if not quizzes:
+        st.info("Aucun quiz généré pour ce cours.")
+        return
+
+    quiz_map = {
+        q.id: (
+            f"Quiz #{q.id} — {str(q.parameters.get('question_type', 'qcm')).upper()} "
+            f"({q.parameters.get('difficulty', 'moyen')}, {q.model_name})"
+        )
+        for q in quizzes
+    }
+    quiz_ids = list(quiz_map.keys())
+    active_id = st.session_state.get("active_quiz_id")
+    default_idx = quiz_ids.index(active_id) if active_id in quiz_ids else 0
+
+    with col_quiz:
+        selected_quiz_id = st.selectbox(
+            "Quiz à passer",
+            options=quiz_ids,
+            index=default_idx,
+            format_func=lambda qid: quiz_map[qid],
+        )
+
+    if st.session_state.get("timed_quiz_id") != selected_quiz_id:
+        st.session_state["timed_quiz_id"] = selected_quiz_id
+        st.session_state["quiz_start_time"] = time.monotonic()
+
+    questions = quiz_repo.get_quiz_questions(selected_quiz_id)
+    if not questions:
+        st.warning("Ce quiz ne contient aucune question.")
+        return
+
+    with st.form(key=f"quiz_attempt_form_{selected_quiz_id}"):
+        selected_answers: dict[int, str] = {}
+        for idx, question in enumerate(questions, start=1):
+            with st.container(border=True):
+                st.markdown(f"**Question {idx} / {len(questions)} — {question.statement}**")
+                st.caption(f"Notion : {question.topic_name} · Niveau : {question.difficulty}")
+                choice = st.radio(
+                    label=f"Réponse Q{idx}",
+                    options=question.choices,
+                    index=None,
+                    key=f"q_choice_{selected_quiz_id}_{question.id}",
+                    label_visibility="collapsed",
+                )
+                if choice is not None:
+                    selected_answers[question.id] = choice
+
+        submitted = st.form_submit_button("Valider mes réponses", type="primary")
+
+    if submitted:
+        if len(selected_answers) != len(questions):
+            st.warning("Veuillez sélectionner une réponse pour chaque question.")
+        else:
+            start_ts = st.session_state.get("quiz_start_time")
+            elapsed = time.monotonic() - start_ts if start_ts else None
+            provider = create_llm_provider(settings)
+            quiz_service = QuizService(provider, doc_repo, quiz_repo, attempt_repo)
+            correction = quiz_service.submit_attempt(
+                quiz_id=selected_quiz_id,
+                answers_by_question_id=selected_answers,
+                duration_seconds=elapsed,
+            )
+            st.session_state["last_correction"] = correction
+            st.session_state["quiz_start_time"] = time.monotonic()
+
+    last_correction: AttemptCorrectionResult | None = st.session_state.get("last_correction")
+    if last_correction and last_correction.quiz_id == selected_quiz_id:
+        st.divider()
+        _render_correction(last_correction)
+        if st.button("Refaire ce quiz", key=f"retake_quiz_{selected_quiz_id}"):
+            st.session_state.pop("last_correction", None)
+            st.session_state["quiz_start_time"] = time.monotonic()
+            for q in questions:
+                st.session_state.pop(f"q_choice_{selected_quiz_id}_{q.id}", None)
+            st.rerun()
+
+
+def _render_correction(result: AttemptCorrectionResult) -> None:
+    if result.score >= 80:
+        banner_class = "sm-score-high"
+        summary_msg = "Très bonne maîtrise sur cette session."
+    elif result.score >= 50:
+        banner_class = "sm-score-mid"
+        summary_msg = "Des acquis solides, quelques notions restent à consolider."
+    else:
+        banner_class = "sm-score-low"
+        summary_msg = "Session exigeante : prenez le temps de relire les explications."
+
+    duration_label = f"{result.duration_seconds:.0f} s" if result.duration_seconds else "—"
+    render_html(
+        f"""
+        <div class="sm-score-box {banner_class}">
+            <div>
+                <div class="sm-serif" style="font-size:1.25rem; font-weight:600;">
+                    Correction · Tentative #{result.attempt_id} — {result.score:.1f} %
+                </div>
+                <div style="font-size:0.9rem; margin-top:0.2rem;">{summary_msg}</div>
+            </div>
+            <div style="font-size:0.9rem; font-weight:600;">
+                {result.correct_answers} / {result.total_questions} justes · {duration_label}
+            </div>
+        </div>
+        """
+    )
+
+    for idx, item in enumerate(result.details, start=1):
+        card_class = "sm-card-ok" if item.is_correct else "sm-card-ko"
+        pill = (
+            '<span class="sm-pill sm-pill-sage">Correct</span>'
+            if item.is_correct
+            else '<span class="sm-pill sm-pill-crimson">Incorrect</span>'
+        )
+        expected_html = (
+            ""
+            if item.is_correct
+            else f"<div><strong>Réponse attendue :</strong> {html.escape(item.correct_answer)}</div>"
+        )
+        excerpt_html = (
+            f'<div class="sm-excerpt">Extrait du cours : « {html.escape(item.source_excerpt)} »</div>'
+            if item.source_excerpt
+            else ""
+        )
+
+        render_html(
+            f"""
+            <div class="sm-card {card_class}">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem;">
+                    <strong>Q{idx}. {html.escape(item.statement)}</strong>
+                    {pill}
+                </div>
+                <div class="sm-meta" style="margin-bottom:0.45rem;">Notion : {html.escape(item.topic_name)}</div>
+                <div><strong>Votre réponse :</strong> {html.escape(item.student_answer)}</div>
+                {expected_html}
+                <div style="margin-top:0.45rem; color:#3D3832;">{html.escape(item.explanation)}</div>
+                {excerpt_html}
+            </div>
+            """
+        )

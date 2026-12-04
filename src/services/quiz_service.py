@@ -1,0 +1,215 @@
+import random
+from dataclasses import dataclass
+
+from src.models.schemas import DifficultyLevel, GeneratedQuestion, QuestionType
+from src.repository.attempt_repository import AttemptRepository, StoredAnswerDetail
+from src.repository.document_repository import DocumentRepository
+from src.repository.quiz_repository import QuizRepository
+from src.services.llm_service import BaseLLMProvider
+from src.services.retrieval_service import RetrievalService
+
+
+@dataclass(frozen=True)
+class QuizGenerationResult:
+    quiz_id: int
+    questions: list[GeneratedQuestion]
+    model_name: str
+    prompt_version: str
+
+
+@dataclass(frozen=True)
+class AttemptCorrectionResult:
+    attempt_id: int
+    quiz_id: int
+    total_questions: int
+    correct_answers: int
+    score: float
+    duration_seconds: float | None
+    details: list[StoredAnswerDetail]
+
+
+class QuizService:
+    def __init__(
+        self,
+        llm_provider: BaseLLMProvider,
+        doc_repo: DocumentRepository,
+        quiz_repo: QuizRepository,
+        attempt_repo: AttemptRepository | None = None,
+        retrieval_service: RetrievalService | None = None,
+    ) -> None:
+        self.llm_provider = llm_provider
+        self.doc_repo = doc_repo
+        self.quiz_repo = quiz_repo
+        self.attempt_repo = attempt_repo
+        self.retrieval_service = retrieval_service or RetrievalService()
+
+    def generate_and_save_quiz(
+        self,
+        document_id: int,
+        section_id: int | None = None,
+        num_questions: int = 5,
+        difficulty: DifficultyLevel = "moyen",
+        question_type: QuestionType = "qcm",
+        focus_query: str | None = None,
+    ) -> QuizGenerationResult:
+        sections = self.doc_repo.get_sections(document_id)
+        if not sections:
+            raise ValueError("Ce document ne contient aucune section exploitable.")
+
+        if section_id is not None:
+            selected = [sec for sec in sections if sec.id == section_id]
+            if not selected:
+                raise ValueError(f"Section introuvable (id={section_id}).")
+            context = f"{selected[0].title}\n\n{selected[0].content}"
+        else:
+            full_context = "\n\n".join(f"## {sec.title}\n{sec.content}" for sec in sections)
+            max_chars = getattr(self.llm_provider, "max_context_chars", 12000)
+            if focus_query or len(full_context) > max_chars:
+                query = focus_query or "concepts clés définitions méthodes et formules"
+                passages = self.retrieval_service.search(query=query, sections=sections, top_k=4)
+                context = "\n\n".join(f"## {p.section_title}\n{p.content}" for p in passages)
+            else:
+                context = full_context
+
+        topics = self.doc_repo.get_topics(document_id)
+        topic_names = [topic.name for topic in topics]
+        topic_id_by_name = {topic.name.casefold(): topic.id for topic in topics if topic.id}
+
+        payload = self.llm_provider.generate_quiz(
+            context=context,
+            topics=topic_names,
+            num_questions=num_questions,
+            difficulty=difficulty,
+            question_type=question_type,
+        )
+
+        validated_questions = self._post_validate_questions(
+            questions=payload.questions,
+            allowed_topics=topic_names,
+            expected_type=question_type,
+        )
+
+        parameters: dict[str, object] = {
+            "num_questions": num_questions,
+            "difficulty": difficulty,
+            "question_type": question_type,
+            "section_id": section_id,
+        }
+
+        quiz_id = self.quiz_repo.save_quiz(
+            document_id=document_id,
+            section_id=section_id,
+            questions=validated_questions,
+            topic_id_by_name=topic_id_by_name,
+            parameters=parameters,
+            prompt_version=self.llm_provider.prompt_version,
+            model_name=self.llm_provider.model_name,
+        )
+
+        return QuizGenerationResult(
+            quiz_id=quiz_id,
+            questions=validated_questions,
+            model_name=self.llm_provider.model_name,
+            prompt_version=self.llm_provider.prompt_version,
+        )
+
+    def submit_attempt(
+        self,
+        quiz_id: int,
+        answers_by_question_id: dict[int, str],
+        duration_seconds: float | None = None,
+    ) -> AttemptCorrectionResult:
+        if self.attempt_repo is None:
+            raise ValueError("AttemptRepository requis pour enregistrer une tentative.")
+
+        questions = self.quiz_repo.get_quiz_questions(quiz_id)
+        if not questions:
+            raise ValueError(f"Quiz introuvable ou vide (id={quiz_id}).")
+
+        missing = [q.id for q in questions if q.id not in answers_by_question_id]
+        if missing:
+            raise ValueError("Veuillez répondre à toutes les questions avant de soumettre.")
+
+        records: list[tuple[int, str, bool]] = []
+        details: list[StoredAnswerDetail] = []
+        correct_count = 0
+
+        for question in questions:
+            student_answer = answers_by_question_id[question.id].strip()
+            is_correct = student_answer == question.correct_answer.strip()
+            if is_correct:
+                correct_count += 1
+
+            records.append((question.id, student_answer, is_correct))
+            details.append(
+                StoredAnswerDetail(
+                    question_id=question.id,
+                    statement=question.statement,
+                    topic_name=question.topic_name,
+                    student_answer=student_answer,
+                    correct_answer=question.correct_answer,
+                    is_correct=is_correct,
+                    explanation=question.explanation,
+                    source_excerpt=question.source_excerpt,
+                )
+            )
+
+        total = len(questions)
+        score = round((correct_count / total) * 100.0, 2)
+        clean_duration = round(duration_seconds, 1) if duration_seconds is not None else None
+
+        attempt_id = self.attempt_repo.save_attempt(
+            quiz_id=quiz_id,
+            score=score,
+            duration_seconds=clean_duration,
+            answers=records,
+        )
+
+        return AttemptCorrectionResult(
+            attempt_id=attempt_id,
+            quiz_id=quiz_id,
+            total_questions=total,
+            correct_answers=correct_count,
+            score=score,
+            duration_seconds=clean_duration,
+            details=details,
+        )
+
+    @staticmethod
+    def _post_validate_questions(
+        questions: list[GeneratedQuestion],
+        allowed_topics: list[str],
+        expected_type: QuestionType,
+    ) -> list[GeneratedQuestion]:
+        topic_lookup = {name.casefold(): name for name in allowed_topics}
+        default_topic = allowed_topics[0] if allowed_topics else "Notion générale"
+
+        seen_statements: set[str] = set()
+        cleaned: list[GeneratedQuestion] = []
+
+        for question in questions:
+            statement_key = question.statement.strip().casefold()
+            if statement_key in seen_statements:
+                continue
+            seen_statements.add(statement_key)
+
+            normalized_topic = topic_lookup.get(
+                question.topic_name.strip().casefold(), default_topic
+            )
+            choices = list(question.choices)
+            if expected_type == "qcm":
+                random.shuffle(choices)
+
+            cleaned.append(
+                question.model_copy(
+                    update={
+                        "topic_name": normalized_topic,
+                        "question_type": expected_type,
+                        "choices": choices,
+                    }
+                )
+            )
+
+        if not cleaned:
+            raise ValueError("Aucune question valide n'a pu être retenue.")
+        return cleaned
