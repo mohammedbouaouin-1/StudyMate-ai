@@ -98,7 +98,7 @@ def render_analytics_view(
     else:
         for idx, rec in enumerate(recommendations, start=1):
             pill_html = priority_pill_html(rec.priority_score, rec.status)
-            col_info, col_action = st.columns([5, 1])
+            col_info, col_action = st.columns([3, 1], vertical_alignment="center")
             with col_info:
                 render_html(
                     f"""
@@ -117,7 +117,6 @@ def render_analytics_view(
                     """
                 )
             with col_action:
-                st.write("")
                 if selected_doc_id is not None and st.button(
                     "Réviser",
                     key=f"revise_rec_{rec.topic_id}",
@@ -159,18 +158,18 @@ def render_analytics_view(
                 markers=True,
                 labels={"started_at": "Date", "score": "Score (%)"},
                 range_y=[0, 105],
-                color_discrete_sequence=["#805236"],
+                color_discrete_sequence=["#9D762E"],
             )
             fig_scores.update_traces(
-                fillcolor="rgba(128, 82, 54, 0.12)",
+                fillcolor="rgba(210, 171, 80, 0.20)",
                 line={"width": 2.5},
                 marker={"size": 7},
             )
             fig_scores.update_layout(
-                font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
+                font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                yaxis={"gridcolor": "#E0D1BF"},
+                yaxis={"gridcolor": "#E6D9BD"},
                 xaxis={"showgrid": False},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
             )
@@ -189,25 +188,25 @@ def render_analytics_view(
                 color="Statut",
                 color_discrete_map={
                     "Plutôt maîtrisée": "#2F6F56",
-                    "En progression": "#C98A2E",
-                    "À revoir": "#805236",
+                    "En progression": "#D4AA4F",
+                    "À revoir": "#A34737",
                     "Non évaluée": "#9A9288",
                 },
                 orientation="h",
                 range_x=[0, 100],
             )
             fig_topics.update_layout(
-                font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
+                font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
                 plot_bgcolor="rgba(0,0,0,0)",
                 paper_bgcolor="rgba(0,0,0,0)",
-                xaxis={"gridcolor": "#E0D1BF"},
+                xaxis={"gridcolor": "#E6D9BD"},
                 margin={"l": 10, "r": 10, "t": 15, "b": 10},
                 legend_title_text="",
             )
             st.plotly_chart(fig_topics, use_container_width=True)
 
     if not topics_df.empty:
-        col_title, col_export = st.columns([4, 1])
+        col_title, col_export = st.columns([3, 1], vertical_alignment="center")
         with col_title:
             st.subheader("Détail par notion")
         with col_export:
