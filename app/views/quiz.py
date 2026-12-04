@@ -159,6 +159,14 @@ def render_quiz_runner(
         st.info("Importez un cours et générez un quiz avant de commencer.")
         return
 
+    retry = st.session_state.pop("retry_quiz", None)
+    if retry and retry["doc_id"] in doc_map:
+        st.session_state["active_doc_id"] = retry["doc_id"]
+        st.session_state["active_quiz_id"] = retry["quiz_id"]
+        st.session_state["runner_doc_select"] = retry["doc_id"]
+        st.session_state.pop(f"quiz_session_{retry['quiz_id']}", None)
+        st.session_state.pop("runner_quiz_select", None)
+
     doc_ids = list(doc_map.keys())
     active_doc_id = st.session_state.get("active_doc_id")
     default_doc_idx = doc_ids.index(active_doc_id) if active_doc_id in doc_ids else 0
@@ -195,6 +203,7 @@ def render_quiz_runner(
             options=quiz_ids,
             index=default_idx,
             format_func=lambda qid: quiz_map[qid],
+            key="runner_quiz_select",
         )
 
     questions = quiz_repo.get_quiz_questions(selected_quiz_id)
@@ -209,6 +218,10 @@ def render_quiz_runner(
     })
     if session["correction"] is not None:
         _render_correction(session["correction"])
+        if session["correction"].correct_answers < session["correction"].total_questions:
+            if st.button("Retrouver mes erreurs dans le carnet"):
+                st.session_state["current_page"] = "Carnet d’erreurs"
+                st.rerun()
         if st.button("Refaire ce quiz", key=f"retake_{selected_quiz_id}"):
             del st.session_state[session_key]
             st.rerun()
