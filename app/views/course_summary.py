@@ -1,9 +1,6 @@
 """Affiche et exporte la fiche de synthèse d'un cours."""
-import html
-
 import streamlit as st
 
-from app.styles import render_html
 from src.config import Settings
 from src.models.schemas import SectionSchema, StudySummaryPayload
 from src.services.context_selection import select_course_context
@@ -63,61 +60,26 @@ def render_summary_tab(
         st.info("Cliquez sur « Générer la fiche » pour obtenir un résumé structuré et téléchargeable.")
         return
 
-    render_html(
-        f"""
-        <div class="sm-card-focus">
-            <div class="sm-kicker" style="margin-bottom:0.35rem;">Fiche de révision</div>
-            <div class="sm-serif" style="font-size:1.45rem; font-weight:600;">{html.escape(summary.title)}</div>
-            <div style="margin-top:0.6rem; line-height:1.6; color:#2E2A25;">
-                {html.escape(summary.overview)}
-            </div>
-        </div>
-        """
-    )
+    with st.container(border=True):
+        st.subheader(summary.title)
+        st.write(summary.overview)
 
-    col_pts, col_defs = st.columns(2, gap="large")
-    with col_pts:
-        points_html = "".join(
-            f"<li style='margin-bottom:0.4rem;'>{html.escape(pt)}</li>" for pt in summary.key_points
-        )
-        render_html(
-            f"""
-            <div class="sm-card">
-                <strong class="sm-serif" style="font-size:1.1rem;">Points essentiels</strong>
-                <ul style="margin:0.65rem 0 0 1.1rem; padding:0; color:#2E2A25;">{points_html}</ul>
-            </div>
-            """
-        )
-
-    with col_defs:
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Points essentiels")
+        for point in summary.key_points:
+            st.write("•", point)
+    with right:
         if summary.definitions:
-            defs_html = "".join(
-                f"<div style='margin-bottom:0.6rem;'><strong>{html.escape(d.term)}</strong> : "
-                f"<span style='color:#46403A;'>{html.escape(d.definition)}</span></div>"
-                for d in summary.definitions
-            )
-            render_html(
-                f"""
-                <div class="sm-card">
-                    <strong class="sm-serif" style="font-size:1.1rem;">Définitions clés</strong>
-                    <div style="margin-top:0.65rem;">{defs_html}</div>
-                </div>
-                """
-            )
+            st.subheader("Définitions clés")
+            for definition in summary.definitions:
+                st.text(definition.term)
+                st.write(definition.definition)
 
     if summary.common_pitfalls:
-        pitfalls_html = "".join(
-            f"<li style='margin-bottom:0.35rem;'>{html.escape(p)}</li>"
-            for p in summary.common_pitfalls
-        )
-        render_html(
-            f"""
-            <div class="sm-card sm-card-ko">
-                <strong class="sm-serif" style="font-size:1.05rem;">Pièges fréquents à éviter</strong>
-                <ul style="margin:0.55rem 0 0 1.1rem; padding:0; color:#46403A;">{pitfalls_html}</ul>
-            </div>
-            """
-        )
+        with st.expander("Pièges fréquents à éviter"):
+            for pitfall in summary.common_pitfalls:
+                st.write("•", pitfall)
 
     md_lines = [
         f"# {summary.title}",
