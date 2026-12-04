@@ -1,6 +1,5 @@
 """Expériences sur données simulées, séparées du suivi des étudiants."""
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from src.ml.model import MasteryPredictor
@@ -51,14 +50,11 @@ def render_ml_lab() -> None:
 
             st.markdown("**Ce qui pèse dans la régression logistique**")
             coefficients = predictor.get_logistic_coefficients()
-            figure = px.bar(coefficients, x="Coefficient", y="Variable", orientation="h",
-                            color_discrete_sequence=["#9D762E"])
-            figure.update_layout(font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"})
-            st.plotly_chart(figure, use_container_width=True)
+            st.bar_chart(coefficients, x="Variable", y="Coefficient", horizontal=True)
             st.caption("Coefficients sur variables standardisées : signe positif ou négatif associé à la probabilité prédite. Ce ne sont pas des relations causales.")
 
             st.markdown("**Importance des variables dans la forêt aléatoire**")
-            st.bar_chart(predictor.get_feature_importances().set_index("Variable"), color="#E7C573")
+            st.bar_chart(predictor.get_feature_importances().set_index("Variable"))
             st.caption("Importance par réduction d'impureté ; elle ne prouve pas qu'une variable cause la réussite.")
 
             st.markdown("**Deux façons de réviser, à budget égal**")
