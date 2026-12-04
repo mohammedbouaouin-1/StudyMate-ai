@@ -1,4 +1,7 @@
+"""Recherche locale des passages d'un cours, sans modèle externe."""
+import re
 from dataclasses import dataclass
+from unicodedata import combining, normalize
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -6,10 +9,24 @@ from sklearn.metrics.pairwise import cosine_similarity
 from src.models.schemas import SectionSchema
 
 
+# Une petite liste explicite : ne pas supprimer les négations ni les termes techniques.
+STOP_WORDS = frozenset("""
+a au aux avec ce ces cet cette dans de des du elle en est et il ils je
+la le les leur leurs lui ma mais me mes moi mon nous on ou par pour
+qu que quel quelle quelles quels qui quoi sa se ses son sur ta te tes
+toi ton tu un une vos votre vous y comment pourquoi explique expliquer
+peux pouvez merci stp
+""".split())
+
+
+def tokenize(text: str) -> list[str]:
+    folded = normalize("NFKD", text.casefold())
+    text = "".join(char for char in folded if not combining(char))
+    return [word for word in re.findall(r"\b\w+\b", text) if word not in STOP_WORDS]
+
+
 @dataclass(frozen=True)
 class RetrievedPassage:
-    """Passage de cours retrouvé par recherche lexicale TF-IDF et similarité cosinus."""
-
     section_id: int | None
     section_title: str
     content: str
@@ -18,57 +35,63 @@ class RetrievedPassage:
     score: float
 
 
+def split_passages(text: str, size: int = 1000, overlap: int = 120) -> list[str]:
+    """Fenêtres de mots bornées, avec un léger recouvrement pour garder le sens."""
+    words = text.split()
+    if not words:
+        return []
+    chunks = []
+    start = 0
+    while start < len(words):
+        end = start
+        length = 0
+        while end < len(words) and (end == start or length + len(words[end]) + 1 <= size):
+            length += len(words[end]) + 1
+            end += 1
+        chunks.append(" ".join(words[start:end]))
+        if end == len(words):
+            break
+        next_start = end
+        length = 0
+        while next_start > start + 1 and length + len(words[next_start - 1]) + 1 <= overlap:
+            next_start -= 1
+            length += len(words[next_start]) + 1
+        start = next_start
+    return chunks
+
+
 class RetrievalService:
-    """Moteur local NLP/RAG basé sur TF-IDF et similarité cosinus."""
+    """TF-IDF sur des passages courts plutôt que sur des sections entières."""
 
-    def search(
-        self,
-        query: str,
-        sections: list[SectionSchema],
-        top_k: int = 3,
-    ) -> list[RetrievedPassage]:
-        if not sections or top_k <= 0:
+    def search(self, query: str, sections: list[SectionSchema], top_k: int = 3) -> list[RetrievedPassage]:
+        if top_k <= 0 or not tokenize(query):
+            return []
+        chunks = [(section, chunk) for section in sections for chunk in split_passages(section.content)]
+        if not chunks:
             return []
 
-        cleaned_query = query.strip()
-        if not cleaned_query:
-            return []
-
-        corpus = [f"{sec.title}\n{sec.content}" for sec in sections]
+        vectorizer = TfidfVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False,
+                                     ngram_range=(1, 2), sublinear_tf=True)
         try:
-            vectorizer = TfidfVectorizer(
-                lowercase=True,
-                strip_accents="unicode",
-                ngram_range=(1, 2),
-                sublinear_tf=True,
-            )
-            doc_vectors = vectorizer.fit_transform(corpus)
-            query_vector = vectorizer.transform([cleaned_query])
-            scores = cosine_similarity(query_vector, doc_vectors).flatten()
+            matrix = vectorizer.fit_transform([f"{section.title} {chunk}" for section, chunk in chunks])
+            question = vectorizer.transform([query])
+            scores = cosine_similarity(question, matrix).flatten()
         except ValueError:
             return []
 
-        ranked = sorted(
-            zip(sections, scores, strict=True),
-            key=lambda item: float(item[1]),
-            reverse=True,
-        )
-
-        if all(float(score) <= 0.0 for _, score in ranked):
-            return []
-
-        return [
-            self._to_passage(sec, round(float(score), 4))
-            for sec, score in ranked[:top_k] if float(score) > 0.0
-        ]
-
-    @staticmethod
-    def _to_passage(section: SectionSchema, score: float) -> RetrievedPassage:
-        return RetrievedPassage(
-            section_id=section.id,
-            section_title=section.title,
-            content=section.content,
-            page_start=section.page_start,
-            page_end=section.page_end,
-            score=score,
-        )
+        ranked = sorted(zip(chunks, scores, strict=True), key=lambda item: -float(item[1]))
+        passages = []
+        seen = set()
+        for (section, chunk), score in ranked:
+            if score <= 0:
+                break
+            # Le recouvrement ne doit pas produire plusieurs copies du même texte.
+            key = " ".join(tokenize(chunk))
+            if key in seen:
+                continue
+            seen.add(key)
+            passages.append(RetrievedPassage(section.id, section.title, chunk,
+                                             section.page_start, section.page_end, float(score)))
+            if len(passages) == top_k:
+                break
+        return passages
