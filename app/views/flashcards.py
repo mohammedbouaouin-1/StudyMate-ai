@@ -26,14 +26,7 @@ def render_flashcards_view(
         "Cours à réviser", doc_ids, key="flashcard_doc",
         format_func=lambda identifier: f"#{identifier} — {documents[identifier]}",
     )
-    cards = {}
-    seen = set()
-    for quiz in quiz_repo.list_quizzes_for_document(doc_id):
-        for question in quiz_repo.get_quiz_questions(quiz.id):
-            signature = (question.topic_name, question.statement.strip().casefold())
-            if signature not in seen:
-                cards[question.id] = question
-                seen.add(signature)
+    cards = {question.id: question for question in quiz_repo.get_flashcards_for_document(doc_id)}
 
     if not cards:
         st.info("Aucune fiche pour ce cours. Générez d'abord un quiz.")
