@@ -42,6 +42,13 @@ def render_quiz_generator(
         st.info("Importez d'abord un cours dans « Mes cours ».")
         return
 
+    target = st.session_state.pop("quiz_target", None)
+    if target and target["doc_id"] in doc_map:
+        st.session_state["quiz_gen_doc_select"] = target["doc_id"]
+        st.session_state["quiz_focus_query"] = target["topic"]
+        st.session_state["quiz_gen_section"] = None
+        st.session_state["quiz_gen_difficulty"] = target.get("difficulty", "moyen")
+
     with st.container(border=True):
         st.subheader("Paramètres du quiz")
         selected_doc_id = st.selectbox(
@@ -67,6 +74,7 @@ def render_quiz_generator(
                 "Chapitre / Section",
                 options=section_options,
                 format_func=lambda sec_id: section_labels[sec_id],
+                key="quiz_gen_section",
             )
         with col2:
             question_type = st.selectbox(
@@ -76,7 +84,7 @@ def render_quiz_generator(
             )
         with col3:
             difficulty = st.selectbox(
-                "Niveau", options=["facile", "moyen", "difficile"], index=1
+                "Niveau", options=["facile", "moyen", "difficile"], index=1, key="quiz_gen_difficulty"
             )
         with col4:
             num_questions = st.slider("Questions", min_value=2, max_value=10, value=5)
@@ -210,7 +218,7 @@ def render_quiz_runner(
     question = questions[position]
     answers = session["answers"]
     total = len(questions)
-    st.progress(len(answers) / total, text=f"{len(answers)} réponse(s) sur {total}")
+    progress = st.empty()
     with st.container(border=True):
         st.caption(f"Question {position + 1} / {total} · {question.topic_name} · {question.difficulty}")
         st.text(question.statement)
@@ -224,6 +232,7 @@ def render_quiz_runner(
         )
         if choice is not None:
             answers[question.id] = choice
+    progress.progress(len(answers) / total, text=f"{len(answers)} réponse(s) sur {total}")
 
     previous, following = st.columns(2)
     if previous.button("Précédente", disabled=position == 0, use_container_width=True):
