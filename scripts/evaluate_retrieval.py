@@ -10,7 +10,7 @@ COURSE = [
     ("Régression linéaire", "La régression linéaire prédit une valeur continue. La RMSE mesure les écarts de prédiction."),
     ("Classification", "La classification prédit une classe. Le rappel mesure la proportion de vrais positifs détectés."),
     ("K-means", "K-means regroupe les observations en clusters en minimisant la dispersion autour des centroïdes."),
-    ("Normalisation", "La standardisation centre les variables et réduit leur variance à un écart-type unitaire."),
+    ("Normalisation", "La standardisation centre les variables et les ramène à un écart-type égal à un."),
     ("Forêt aléatoire", "Une forêt aléatoire combine des arbres de décision entraînés sur différents échantillons."),
     ("Descente de gradient", "La descente de gradient minimise une fonction de perte en ajustant les paramètres."),
 ]
