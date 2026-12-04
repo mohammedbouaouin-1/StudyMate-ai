@@ -80,7 +80,7 @@ ruff check src app tests
 
 ## Refonte V2
 
-- Interface bleue et claire, CSS indépendant dans `app/assets/studymate.css`.
+- Interface marron noyer et crème, CSS indépendant dans `app/assets/studymate.css`.
 - Tableau de bord avec accès rapides et révisions ciblées.
 - Tuteur conversationnel : recherche lexicale TF-IDF, extraits consultables et refus si aucun passage ne correspond.
 - Recherche dans la bibliothèque et confirmation avant suppression.
@@ -130,3 +130,7 @@ GitHub Actions exécute automatiquement les tests sur Python 3.12. Les tests Str
 ### Architecture et soutenance
 
 L'interface Streamlit appelle les services Python, qui utilisent les repositories pour accéder à SQLite. TF-IDF est une recherche lexicale et non une preuve de vérité. Gemini et Ollama génèrent les réponses et quiz ; la correction des quiz reste déterministe et locale. Les prédictions ML proviennent d'une simulation, et SM-2 organise les échéances de flashcards. L'application est mono-utilisateur et n'est pas conçue pour un hébergement public multi-utilisateur sans authentification ni isolation des données.
+
+## Identité Carnet Noyer
+
+Palette : noyer `#805236`, café `#633D28`, caramel `#C49A70`, crème `#F7F2EA`, kraft `#EFE5D7` et encre `#33251E`. Les titres utilisent Georgia, sans police externe. Le tableau de bord adapte son message aux cours importés, aux quiz réalisés et aux notions recommandées. Les textes suivent l’image d’un carnet de travail, sans cacher les fonctions derrière des noms ambigus.
