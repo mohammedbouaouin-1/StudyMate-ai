@@ -66,12 +66,20 @@ class RetrievalService:
     def search(self, query: str, sections: list[SectionSchema], top_k: int = 3) -> list[RetrievedPassage]:
         if top_k <= 0 or not tokenize(query):
             return []
-        chunks = [(section, chunk) for section in sections for chunk in split_passages(section.content)]
+        chunks = []
+        for section in sections:
+            for chunk in split_passages(section.content):
+                chunks.append((section, chunk))
         if not chunks:
             return []
 
-        vectorizer = TfidfVectorizer(tokenizer=tokenize, token_pattern=None, lowercase=False,
-                                     ngram_range=(1, 2), sublinear_tf=True)
+        vectorizer = TfidfVectorizer(
+            tokenizer=tokenize,
+            token_pattern=None,
+            lowercase=False,
+            ngram_range=(1, 2),
+            sublinear_tf=True,
+        )
         try:
             matrix = vectorizer.fit_transform([f"{section.title} {chunk}" for section, chunk in chunks])
             question = vectorizer.transform([query])
@@ -90,8 +98,15 @@ class RetrievalService:
             if key in seen:
                 continue
             seen.add(key)
-            passages.append(RetrievedPassage(section.id, section.title, chunk,
-                                             section.page_start, section.page_end, float(score)))
+            passage = RetrievedPassage(
+                section_id=section.id,
+                section_title=section.title,
+                content=chunk,
+                page_start=section.page_start,
+                page_end=section.page_end,
+                score=float(score),
+            )
+            passages.append(passage)
             if len(passages) == top_k:
                 break
         return passages
