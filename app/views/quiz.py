@@ -6,7 +6,6 @@ from app.navigation import go_to
 from app.course_labels import document_labels
 from app.styles import render_html
 from src.config import Settings
-from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
 from src.services.llm_service import LLMError, create_llm_provider
@@ -17,7 +16,6 @@ def render_quiz_generator(
     settings: Settings,
     doc_repo: DocumentRepository,
     quiz_repo: QuizRepository,
-    attempt_repo: AttemptRepository,
 ) -> None:
     if settings.llm_provider.strip().lower() == "mock":
         st.warning(
@@ -42,7 +40,7 @@ def render_quiz_generator(
         st.subheader("Que voulez-vous travailler sans vos notes ?")
         selected_doc_id = st.selectbox(
             "Cours cible",
-            options=list(doc_map.keys()),
+            options=list(doc_map),
             format_func=lambda doc_id: doc_map[doc_id],
             key="quiz_gen_doc_select",
         )
@@ -88,7 +86,7 @@ def render_quiz_generator(
         if st.button("Générer le quiz", type="primary", use_container_width=True):
             try:
                 provider = create_llm_provider(settings)
-                quiz_service = QuizService(provider, doc_repo, quiz_repo, attempt_repo)
+                quiz_service = QuizService(provider, doc_repo, quiz_repo)
                 with st.spinner(f"Génération en cours via {provider.model_name}..."):
                     result = quiz_service.generate_and_save_quiz(
                         document_id=selected_doc_id,
