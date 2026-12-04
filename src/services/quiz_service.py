@@ -7,6 +7,7 @@ from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
 from src.services.llm_service import BaseLLMProvider
 from src.services.retrieval_service import RetrievalService
+from src.services.source_validation import verified_excerpt
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,10 @@ class QuizService:
         if not context.strip():
             raise ValueError("Le cours ne contient pas de texte exploitable.")
         topics = self.doc_repo.get_topics(document_id)
+        if focus_query:
+            exact_topics = [topic for topic in topics if topic.name.casefold() == focus_query.casefold()]
+            if exact_topics:
+                topics = exact_topics
         topic_names = [topic.name for topic in topics]
         topic_id_by_name = {topic.name.casefold(): topic.id for topic in topics if topic.id}
 
@@ -101,6 +106,11 @@ class QuizService:
             allowed_topics=topic_names,
             expected_type=question_type,
         )[:num_questions]
+
+        validated_questions = [
+            question.model_copy(update={"source_excerpt": verified_excerpt(question.source_excerpt, context)})
+            for question in validated_questions
+        ]
 
         parameters: dict[str, object] = {
             "num_questions": len(validated_questions),
