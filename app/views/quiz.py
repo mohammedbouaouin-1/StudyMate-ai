@@ -1,10 +1,7 @@
-import html
-
 import streamlit as st
 
 from app.navigation import go_to
 from app.course_labels import document_labels
-from app.styles import render_html
 from src.config import Settings
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
@@ -120,13 +117,6 @@ def render_quiz_generator(
             q_type = str(quiz.parameters.get("question_type", "qcm")).upper()
             q_diff = str(quiz.parameters.get("difficulty", "moyen"))
             q_num = quiz.parameters.get("num_questions", "-")
-            render_html(
-                f"""
-                <div class="sm-card">
-                    <strong>Quiz #{quiz.id}</strong> — {html.escape(q_type)} ({html.escape(str(q_num))} questions)
-                    <div class="sm-meta">
-                        Niveau : {html.escape(q_diff)} · Modèle : {html.escape(quiz.model_name)} · Créé le {html.escape(quiz.created_at)}
-                    </div>
-                </div>
-                """
-            )
+            with st.container(border=True):
+                st.text(f"Quiz #{quiz.id} — {q_type} ({q_num} questions)")
+                st.caption(f"Niveau : {q_diff} · Modèle : {quiz.model_name} · Créé le {quiz.created_at}")
