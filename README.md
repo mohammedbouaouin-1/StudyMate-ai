@@ -142,3 +142,11 @@ Le carnet d’erreurs regroupe les questions ratées au moins une fois. Le derni
 Dans Mes cours, l’onglet « Dans les marges » conserve une annotation éditable par section, dans SQLite. Les notes ne sont pas incluses dans les requêtes IA. La suppression du cours supprime ses annotations et son historique associé.
 
 `src/repository/notebook_repository.py` contient les requêtes et le modèle de données ; `app/views/mistakes.py` affiche le carnet. Les tests vérifient les transitions d’état, la persistance et la suppression en cascade.
+
+## Mon rendez-vous avec le cours
+
+La page Rendez-vous propose une séance de 5, 10 ou 20 minutes, à raison d'une minute estimée par fiche. Le service `src/services/revision_session.py` sélectionne les questions existantes : erreurs non résolues (les plus répétées d'abord), échéances dépassées, notions fragiles (réussite < 60 %), puis fiches non évaluées. Si le stock est insuffisant, la séance est plus courte. Aucun nouvel appel IA n'est nécessaire.
+
+Le parcours de rappel actif affiche la question puis la réponse, et enregistre une auto-évaluation SM-2. Cette auto-évaluation n'est pas un score de quiz ; seules les réponses aux quiz originaux modifient l'état du carnet d'erreurs. Les erreurs non résolues et les notions fragiles peuvent donc être proposées même avant l'échéance SM-2. La séance en cours reste en mémoire Streamlit ; les évaluations déjà enregistrées restent en base SQLite.
+
+Les tests de sélection vérifient les priorités, le budget, les doublons et l'absence de fiches. Un test AppTest vérifie le parcours de la séance.
