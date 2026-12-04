@@ -195,7 +195,11 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
         if not visible_sections:
             st.info("Aucune section ne correspond à cette recherche.")
 
-        for section in visible_sections:
+        if len(visible_sections) > 5:
+            section_page = st.number_input("Page des sections", 1, (len(visible_sections) + 4) // 5, key=f"section_page_{selected_id}")
+        else:
+            section_page = 1
+        for section in visible_sections[(section_page - 1) * 5:section_page * 5]:
             page_info = ""
             if section.page_start and section.page_end:
                 page_info = (
@@ -215,8 +219,7 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
 
     with tab_topics:
         if topics:
-            for topic in topics:
-                st.text(topic.name)
+            st.dataframe([{"Notion": topic.name} for topic in topics], hide_index=True, height=220)
 
         with st.form(key=f"add_topic_form_{selected_id}", clear_on_submit=True):
             col_input, col_btn = st.columns([4, 1])
