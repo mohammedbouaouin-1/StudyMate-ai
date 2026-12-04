@@ -52,6 +52,9 @@ class QuizService:
         question_type: QuestionType = "qcm",
         focus_query: str | None = None,
     ) -> QuizGenerationResult:
+        if not 1 <= num_questions <= 20:
+            raise ValueError("Choisissez entre 1 et 20 questions.")
+        focus_query = (focus_query or "").strip()
         sections = self.doc_repo.get_sections(document_id)
         if not sections:
             raise ValueError("Ce document ne contient aucune section exploitable.")
@@ -67,10 +70,18 @@ class QuizService:
             if focus_query or len(full_context) > max_chars:
                 query = focus_query or "concepts clés définitions méthodes et formules"
                 passages = self.retrieval_service.search(query=query, sections=sections, top_k=4)
+                if not passages and focus_query:
+                    raise ValueError("Aucun passage ne correspond à cette notion.")
                 context = "\n\n".join(f"## {p.section_title}\n{p.content}" for p in passages)
+                if not context:
+                    context = full_context[:max_chars]
             else:
                 context = full_context
 
+        max_chars = getattr(self.llm_provider, "max_context_chars", 12000)
+        context = context[:max_chars]
+        if not context.strip():
+            raise ValueError("Le cours ne contient pas de texte exploitable.")
         topics = self.doc_repo.get_topics(document_id)
         topic_names = [topic.name for topic in topics]
         topic_id_by_name = {topic.name.casefold(): topic.id for topic in topics if topic.id}
@@ -84,7 +95,7 @@ class QuizService:
         )
 
         validated_questions = self._post_validate_questions(
-            questions=payload.questions,
+            questions=payload.questions[:num_questions],
             allowed_topics=topic_names,
             expected_type=question_type,
         )
@@ -94,6 +105,7 @@ class QuizService:
             "difficulty": difficulty,
             "question_type": question_type,
             "section_id": section_id,
+            "focus_query": focus_query or None,
         }
 
         quiz_id = self.quiz_repo.save_quiz(
@@ -196,6 +208,8 @@ class QuizService:
             normalized_topic = topic_lookup.get(
                 question.topic_name.strip().casefold(), default_topic
             )
+            if question.question_type != expected_type:
+                continue
             choices = list(question.choices)
             if expected_type == "qcm":
                 random.shuffle(choices)
