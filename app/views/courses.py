@@ -9,6 +9,7 @@ from app.styles import render_html, render_stat_strip
 from src.config import Settings
 from src.models.schemas import SectionSchema, StudySummaryPayload
 from src.repository.document_repository import DocumentRepository
+from src.repository.notebook_repository import NotebookRepository
 from src.services.content_service import ContentService
 from src.services.document_service import DocumentError, DocumentService
 from src.services.llm_service import LLMError, create_llm_provider
@@ -178,8 +179,8 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
         ]
     )
 
-    tab_sections, tab_topics, tab_summary = st.tabs(
-        [f"Sections ({len(sections)})", f"Notions ({len(topics)})", "Fiche de synthèse"]
+    tab_sections, tab_topics, tab_summary, tab_notes = st.tabs(
+        [f"Sections ({len(sections)})", f"Notions ({len(topics)})", "Fiche de synthèse", "Dans les marges"]
     )
 
     with tab_sections:
@@ -260,6 +261,31 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
 
     with tab_summary:
         _render_summary_tab(settings, selected_id, selected_doc.name, sections)
+
+    with tab_notes:
+        _render_notes(NotebookRepository(doc_repo.db), sections, selected_id)
+
+
+def _render_notes(repository: NotebookRepository, sections: list[SectionSchema], doc_id: int) -> None:
+    st.caption("Écrivez avec vos propres mots : un exemple, une question à poser au professeur, un rappel pour plus tard. Ces notes restent locales.")
+    by_id = {section.id: section for section in sections if section.id is not None}
+    if not by_id:
+        st.info("Ce cours ne contient pas encore de chapitre à annoter.")
+        return
+    section_id = st.selectbox(
+        "Dans la marge de quel chapitre ?", list(by_id),
+        format_func=lambda identifier: by_id[identifier].title,
+        key=f"note_section_{doc_id}",
+    )
+    with st.form(key=f"note_form_{section_id}"):
+        note = st.text_area(
+            "Ma note personnelle", value=repository.get_note(section_id),
+            max_chars=4000, height=180, placeholder="Avec mes mots, ce que je retiens…",
+        )
+        st.caption("Enregistrer une note vide efface l’annotation précédente.")
+        if st.form_submit_button("Garder dans mes marges", type="primary"):
+            repository.save_note(section_id, note)
+            st.success("Annotation enregistrée.")
 
 
 def _render_summary_tab(
