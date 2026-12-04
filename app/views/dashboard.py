@@ -43,8 +43,9 @@ def render_dashboard_view(
         ("Créer un quiz", "Testez vos connaissances.", "Générer un quiz"),
         ("Tuteur IA", "Clarifiez un point du cours.", "Tuteur IA"),
         ("Flashcards", "Mémorisez à votre rythme.", "Fiches de révision"),
+        ("Planning", "Organisez vos révisions.", "Planning"),
     ]
-    for column, (label, description, page) in zip(st.columns(3), actions, strict=True):
+    for column, (label, description, page) in zip(st.columns(len(actions)), actions, strict=True):
         with column, st.container(border=True):
             st.write(label)
             st.caption(description)
@@ -65,8 +66,11 @@ def render_dashboard_view(
                 if st.button("Réviser cette notion", key=f"revise_{recommendation.topic_id}"):
                     for doc in doc_repo.list_documents():
                         if any(t.id == recommendation.topic_id for t in doc_repo.get_topics(doc.id)):
-                            st.session_state["quiz_gen_doc_select"] = doc.id
-                            st.session_state["quiz_focus_query"] = recommendation.topic_name
+                            st.session_state["quiz_target"] = {
+                                "doc_id": doc.id,
+                                "topic": recommendation.topic_name,
+                                "difficulty": recommendation.suggested_difficulty,
+                            }
                             break
                     go_to("Générer un quiz")
 
