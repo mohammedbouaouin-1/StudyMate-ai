@@ -98,7 +98,6 @@ def render_sidebar(current_page: str, totals: dict[str, int], attempts_count: in
                 and not is_active
             ):
                 go_to(page_name)
-    with st.sidebar:
         render_html(
             f"""
             <div class="sm-section-label" style="margin-top:1.35rem;">Dans mon carnet</div>
