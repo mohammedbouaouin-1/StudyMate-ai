@@ -46,9 +46,6 @@ def render_quiz_generator(
         )
 
         sections = doc_repo.get_sections(selected_doc_id)
-        section_options: list[int | None] = [None] + [
-            sec.id for sec in sections if sec.id is not None
-        ]
         section_labels: dict[int | None, str] = {None: "Tout le document"} | {
             sec.id: f"{sec.order_index}. {sec.title}"
             for sec in sections
@@ -59,7 +56,7 @@ def render_quiz_generator(
         with col1:
             selected_section_id = st.selectbox(
                 "Chapitre / Section",
-                options=section_options,
+                options=list(section_labels),
                 format_func=lambda sec_id: section_labels[sec_id],
                 key="quiz_gen_section",
             )
