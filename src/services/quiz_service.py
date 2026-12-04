@@ -5,8 +5,9 @@ from src.models.schemas import DifficultyLevel, GeneratedQuestion, QuestionType
 from src.repository.attempt_repository import AttemptRepository, StoredAnswerDetail
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
+from src.services.context_selection import select_course_context
 from src.services.llm_service import BaseLLMProvider
-from src.services.retrieval_service import RetrievalService
+from src.services.retrieval_service import RetrievalService, tokenize
 from src.services.source_validation import verified_excerpt
 
 
@@ -62,30 +63,30 @@ class QuizService:
         if not sections:
             raise ValueError("Ce document ne contient aucune section exploitable.")
 
-        if section_id is not None:
-            selected = [sec for sec in sections if sec.id == section_id]
-            if not selected:
-                raise ValueError(f"Section introuvable (id={section_id}).")
-            context = f"{selected[0].title}\n\n{selected[0].content}"
-        else:
-            full_context = "\n\n".join(f"## {sec.title}\n{sec.content}" for sec in sections)
-            max_chars = getattr(self.llm_provider, "max_context_chars", 12000)
-            if focus_query or len(full_context) > max_chars:
-                query = focus_query or "concepts clés définitions méthodes et formules"
-                passages = self.retrieval_service.search(query=query, sections=sections, top_k=4)
-                if not passages and focus_query:
-                    raise ValueError("Aucun passage ne correspond à cette notion.")
-                context = "\n\n".join(f"## {p.section_title}\n{p.content}" for p in passages)
-                if not context:
-                    context = full_context[:max_chars]
-            else:
-                context = full_context
-
         max_chars = getattr(self.llm_provider, "max_context_chars", 12000)
-        context = context[:max_chars]
+        if section_id is not None:
+            sections = [sec for sec in sections if sec.id == section_id]
+            if not sections:
+                raise ValueError(f"Section introuvable (id={section_id}).")
+
+        if focus_query:
+            passages = self.retrieval_service.search(focus_query, sections, top_k=4)
+            if not passages:
+                raise ValueError("Aucun passage ne correspond à cette notion.")
+            context_sections = [
+                sec.model_copy(update={"content": passage.content})
+                for passage in passages for sec in sections if sec.id == passage.section_id
+            ]
+        else:
+            context_sections = sections
+
+        context, included_ids = select_course_context(context_sections, max_chars)
         if not context.strip():
             raise ValueError("Le cours ne contient pas de texte exploitable.")
-        topics = self.doc_repo.get_topics(document_id)
+        topics = [
+            topic for topic in self.doc_repo.get_topics(document_id)
+            if topic.section_id in included_ids or topic.section_id is None
+        ]
         if focus_query:
             exact_topics = [topic for topic in topics if topic.name.casefold() == focus_query.casefold()]
             if exact_topics:
@@ -209,25 +210,34 @@ class QuizService:
         expected_type: QuestionType,
     ) -> list[GeneratedQuestion]:
         topic_lookup = {name.casefold(): name for name in allowed_topics}
-        default_topic = allowed_topics[0] if allowed_topics else "Notion générale"
+        default_topic = "Notion générale"
 
         seen_statements: set[str] = set()
         cleaned: list[GeneratedQuestion] = []
 
         for question in questions:
-            statement_key = question.statement.strip().casefold()
+            statement_key = " ".join(tokenize(question.statement))
             if statement_key in seen_statements:
                 continue
-            seen_statements.add(statement_key)
-
-            normalized_topic = topic_lookup.get(
-                question.topic_name.strip().casefold(), default_topic
-            )
+            normalized_topic = topic_lookup.get(question.topic_name.strip().casefold())
+            if normalized_topic is None:
+                if allowed_topics:
+                    continue
+                normalized_topic = default_topic
             if question.question_type != expected_type:
                 continue
-            choices = list(question.choices)
+            choices = [choice.strip() for choice in question.choices]
+            if not all(choices) or len({choice.casefold() for choice in choices}) != len(choices):
+                continue
             if expected_type == "qcm":
+                if len(choices) != 4:
+                    continue
                 random.shuffle(choices)
+            elif set(choices) != {"Vrai", "Faux"} or len(choices) != 2:
+                continue
+            if not statement_key:
+                continue
+            seen_statements.add(statement_key)
 
             cleaned.append(
                 question.model_copy(
@@ -235,6 +245,7 @@ class QuizService:
                         "topic_name": normalized_topic,
                         "question_type": expected_type,
                         "choices": choices,
+                        "correct_answer": question.correct_answer.strip(),
                     }
                 )
             )
