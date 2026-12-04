@@ -1,136 +1,88 @@
-"""Accueil : indicateurs, raccourcis et prochaines révisions."""
+"""Un accueil centré sur la prochaine action."""
+from datetime import date, timedelta
+
 import streamlit as st
 
+from app.course_labels import document_labels
 from app.navigation import go_to
-
-from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
-from src.repository.notebook_repository import NotebookRepository
+from src.repository.goal_repository import GoalRepository
 from src.services.analytics_service import AnalyticsService
+from src.services.daily_plan import build_daily_plan
 from src.services.recommendation_service import RecommendationService
 
 
 def render_dashboard_view(
     doc_repo: DocumentRepository,
-    attempt_repo: AttemptRepository,
-    analytics_service: AnalyticsService,
+    analytics: AnalyticsService,
     recommender: RecommendationService,
 ) -> None:
-    totals = doc_repo.count_totals()
-    overview = analytics_service.get_overview()
-    topics = analytics_service.get_topic_stats()
-
-    recommendations = recommender.recommend_next_revisions(topic_stats=topics, top_k=3)
-    recent = attempt_repo.list_attempts(limit=4)
-
-    if not totals["documents"]:
-        headline = "La première page est à vous."
-        note = "Déposez un cours ici. Nous en ferons un carnet de questions, pas une pile de PDF."
-        action, page = "Ajouter mon premier cours", "Mes cours"
-    elif not overview.attempts_count:
-        headline = "Et si vous fermiez le cours un instant ?"
-        note = "Un premier quiz vous donnera un point de départ, sans enjeu de note."
-        action, page = "Essayer un premier quiz", "Générer un quiz"
-    elif recommendations:
-        headline = f"Un détour par {recommendations[0].topic_name}"
-        note = recommendations[0].reason
-        action, page = "Retrouver mes priorités", "Planning"
-    else:
-        headline = "Reprendre là où vous en étiez."
-        note = "Vos dernières réponses restent dans le carnet."
-        action, page = "Revoir mes fiches", "Fiches de révision"
-
-    with st.container(border=True):
-        left, right = st.columns([2, 1])
-        with left:
-            st.subheader(headline)
-            st.write(note)
-            if st.button(action, type="primary", use_container_width=True):
-                go_to(page)
-        with right:
-            st.subheader("Une petite séance")
-            st.write("5, 10 ou 20 minutes. Une chose à la fois.")
-            if st.button("Préparer un rendez-vous", use_container_width=True):
-                go_to("Rendez-vous")
-
-    a, b, c, d = st.columns(4)
-    a.metric("Cours", totals["documents"])
-    b.metric("Score moyen", f"{overview.average_score:.0f} %" if overview.attempts_count else "—")
-    c.metric("Sessions", overview.attempts_count)
-    d.metric("À revoir", overview.to_review_count)
-
-    if not totals["documents"]:
-        st.caption("Un PDF, un TXT ou un Markdown suffit pour commencer.")
-
-    st.subheader("À portée de main")
-    actions = [
-        ("Sans les notes", "Retrouvez ce que vous savez déjà.", "Générer un quiz", "Créer un quiz"),
-        ("Un doute ?", "Revenez au passage qui vous échappe.", "Tuteur IA", "Poser une question"),
-        ("Cartes de poche", "Testez votre souvenir, une fiche à la fois.", "Fiches de révision", "Ouvrir les fiches"),
-        ("À noter", "Repérez les prochaines révisions.", "Planning", "Voir mon planning"),
-    ]
-    for start in range(0, len(actions), 2):
-        columns = st.columns(2)
-        for column, (label, description, page, button) in zip(columns, actions[start:start + 2]):
-            with column, st.container(border=True):
-                st.subheader(label)
-                st.caption(description)
-                if st.button(button, key=f"dashboard_{page}", use_container_width=True):
-                    go_to(page)
-
-    if not totals["documents"]:
+    labels = document_labels(doc_repo)
+    if not labels:
+        st.subheader("Commencez avec un cours")
+        st.write("Importez un PDF, un fichier texte ou Markdown pour préparer vos révisions.")
+        if st.button("Ajouter mon premier cours", type="primary"):
+            go_to("Mes cours")
         return
 
-    pending_errors = sum(not item.resolved for item in NotebookRepository(doc_repo.db).list_mistakes())
-    if pending_errors:
-        with st.container(border=True):
-            st.write(f"Il reste {pending_errors} question(s) à reprendre dans vos ratures.")
-            if st.button("Ouvrir mon carnet d’erreurs"):
-                go_to("Carnet d’erreurs")
+    overview = analytics.get_overview()
+    a, b, c = st.columns(3)
+    a.metric("Cours", len(labels))
+    b.metric("Score moyen", f"{overview.average_score:.0f} %" if overview.attempts_count else "—")
+    c.metric("Notions à revoir", overview.to_review_count)
 
-    left, right = st.columns(2, gap="medium")
-    with left:
-        st.subheader("À reprendre dans les marges")
-        if not recommendations:
-            st.info("Les recommandations apparaîtront après l'ajout de notions.")
-        for recommendation in recommendations:
+    goals = GoalRepository(doc_repo.db)
+    all_goals = goals.list_goals()
+    active = [goal for goal in all_goals if goal.exam_date >= date.today()]
+    by_doc = {goal.document_id: goal for goal in all_goals}
+    st.subheader("Mon programme du jour")
+    if active:
+        selected = st.selectbox("Objectif d'examen", [goal.document_id for goal in active],
+                                format_func=lambda i: labels[i], key="daily_goal")
+        goal = by_doc[selected]
+        days = (goal.exam_date - date.today()).days
+        st.caption(f"Examen dans {days} jour(s) · {goal.daily_minutes} min par jour pour ce cours.")
+        recommendations = recommender.recommend_next_revisions(
+            analytics.get_topic_stats(document_id=selected), top_k=3
+        )
+        tasks = build_daily_plan(goal.daily_minutes, recommendations)
+        if not tasks:
+            st.info("Ajoutez des notions dans ce cours pour préparer votre programme.")
+        for task in tasks:
             with st.container(border=True):
-                st.text(recommendation.topic_name)
-                st.caption(recommendation.reason)
-                st.caption(f"Niveau : {recommendation.suggested_difficulty}")
-                if st.button("Réviser cette notion", key=f"revise_{recommendation.topic_id}"):
-                    for doc in doc_repo.list_documents():
-                        if any(t.id == recommendation.topic_id for t in doc_repo.get_topics(doc.id)):
-                            st.session_state["quiz_target"] = {
-                                "doc_id": doc.id,
-                                "topic": recommendation.topic_name,
-                                "difficulty": recommendation.suggested_difficulty,
-                            }
-                            break
+                left, right = st.columns([3, 1], vertical_alignment="center")
+                left.text(f"{task.topic} · {task.minutes} min")
+                left.caption(task.reason)
+                if right.button("Réviser", key=f"daily_{selected}_{task.topic}", use_container_width=True):
+                    st.session_state["quiz_target"] = {
+                        "doc_id": selected, "topic": task.topic, "difficulty": task.difficulty,
+                    }
                     go_to("Générer un quiz")
+        st.caption("Programme indicatif par cours, recalculé à partir des résultats. Les durées ne sont pas chronométrées.")
+    else:
+        st.write("Fixez une date d'examen et un temps de travail pour obtenir un programme personnalisé.")
+        if st.button("Commencer un quiz", type="primary"):
+            go_to("Générer un quiz")
 
-    with right:
-        st.subheader("Ce qui reste en mémoire")
-        evaluated = [topic for topic in topics if topic.attempts_count > 0]
-        with st.container(border=True):
-            if evaluated:
-                mastery = sum(topic.success_rate for topic in evaluated) / len(evaluated)
-                mastery = min(1.0, max(0.0, mastery))
-                st.metric("Réussite moyenne par notion", f"{mastery:.0%}")
-                st.progress(mastery)
-            else:
-                st.caption("Aucune notion évaluée pour le moment.")
-            st.caption(f"{len(evaluated)} notion(s) évaluée(s) sur {len(topics)}")
-            if st.button("Voir mes statistiques"):
-                go_to("Suivi & ML")
-            if st.button("Explorer le fil des connaissances"):
-                go_to("Fil des connaissances")
+    with st.expander("Mes objectifs d’examen", expanded=not active):
+        doc_id = st.selectbox("Cours", list(labels), format_func=labels.get, key="goal_doc")
+        existing = by_doc.get(doc_id)
+        with st.form(f"goal_form_{doc_id}"):
+            day = st.date_input("Date d'examen",
+                                value=max(date.today(), existing.exam_date) if existing else date.today() + timedelta(days=7),
+                                min_value=date.today())
+            minutes = st.number_input("Minutes disponibles par jour", 5, 120,
+                                      existing.daily_minutes if existing else 30, step=5)
+            if st.form_submit_button("Enregistrer mon objectif", type="primary"):
+                goals.save_goal(doc_id, day, minutes)
+                st.rerun()
+        if existing and st.button("Supprimer cet objectif"):
+            goals.delete_goal(doc_id)
+            st.rerun()
 
-        st.subheader("Les pages déjà tournées")
-        if not recent:
-            st.caption("Votre premier quiz laissera une trace ici.")
-        for attempt in recent:
-            with st.container(border=True):
-                st.text(attempt.document_name)
-                st.caption(f"{attempt.correct_answers}/{attempt.total_questions} bonnes réponses")
-                st.progress(min(1.0, max(0.0, attempt.score / 100)), text=f"{attempt.score:.0f} %")
+    st.divider()
+    left, right = st.columns(2)
+    if left.button("Poser une question", use_container_width=True):
+        go_to("Tuteur IA")
+    if right.button("Faire une courte séance", use_container_width=True):
+        go_to("Rendez-vous")
