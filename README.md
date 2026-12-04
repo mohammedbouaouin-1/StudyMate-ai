@@ -77,3 +77,17 @@ pytest -v
 # Vérifier le style du code
 ruff check src app tests
 ```
+
+## Refonte V2
+
+- Interface bleue et claire, CSS indépendant dans `app/assets/studymate.css`.
+- Tableau de bord avec accès rapides et révisions ciblées.
+- Tuteur conversationnel : recherche lexicale TF-IDF, extraits consultables et refus si aucun passage ne correspond.
+- Recherche dans la bibliothèque et confirmation avant suppression.
+- Quiz ciblés, contrôle du contexte et prévention des soumissions répétées.
+- Index SQLite pour les jointures.
+- Comparaison ML sur données synthétiques, séparation par étudiant lorsque possible et régression logistique choisie à l'avance.
+
+### Limites
+
+Le mode mock sert à démontrer l'interface et ne fournit pas de véritables réponses IA. Les probabilités ML sont expérimentales et ne constituent pas une validation sur des étudiants réels. Le score TF-IDF mesure la similarité lexicale, pas la véracité d'une réponse. Les tests et le rendu en navigateur doivent être vérifiés avant fusion.
