@@ -184,6 +184,15 @@ h2, h3, h4, .sm-serif {
 .sm-meta { font-size: .82rem; line-height: 1.6; color: var(--muted); margin-top: .35rem; }
 .sm-excerpt { background: var(--soft); border-left: 2px solid #D2AB50; border-radius: 0 8px 8px 0; padding: .7rem .9rem; color: var(--muted); margin-top: .7rem; font-size: .88rem; overflow-wrap: anywhere; }
 
+.sm-desk-note { min-height: 8.7rem; padding: 1rem .65rem; }
+.sm-desk-note h3 { padding: 0; margin: 0 0 .4rem; }
+.sm-desk-note p { color: var(--muted); font-size: .88rem; line-height: 1.6; }
+.sm-notebook { min-height: 8.7rem; }
+.stMain [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { height: 100%; }
+@media (max-width: 640px) {
+    .sm-desk-note, .sm-notebook { min-height: 0; }
+}
+
 /* Chiffres : une grille régulière qui passe en 2 x 2 sur téléphone. */
 .sm-stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
 .sm-stat-cell, [data-testid="stMetric"] {
