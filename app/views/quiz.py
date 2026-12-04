@@ -189,62 +189,74 @@ def render_quiz_runner(
             format_func=lambda qid: quiz_map[qid],
         )
 
-    if st.session_state.get("timed_quiz_id") != selected_quiz_id:
-        st.session_state["timed_quiz_id"] = selected_quiz_id
-        st.session_state["quiz_start_time"] = time.monotonic()
-
     questions = quiz_repo.get_quiz_questions(selected_quiz_id)
     if not questions:
         st.warning("Ce quiz ne contient aucune question.")
         return
 
-    last_correction = st.session_state.get("last_correction")
-    if last_correction and last_correction.quiz_id == selected_quiz_id:
-        _render_correction(last_correction)
-        if st.button("Refaire ce quiz", key=f"retake_quiz_{selected_quiz_id}"):
-            st.session_state.pop("last_correction", None)
-            st.session_state["quiz_start_time"] = time.monotonic()
-            for q in questions:
-                st.session_state.pop(f"q_choice_{selected_quiz_id}_{q.id}", None)
+    # Une session par quiz conserve les réponses même lors des reruns Streamlit.
+    session_key = f"quiz_session_{selected_quiz_id}"
+    session = st.session_state.setdefault(session_key, {
+        "position": 0, "answers": {}, "started": time.monotonic(), "correction": None,
+    })
+    if session["correction"] is not None:
+        _render_correction(session["correction"])
+        if st.button("Refaire ce quiz", key=f"retake_{selected_quiz_id}"):
+            del st.session_state[session_key]
             st.rerun()
         return
 
-    st.caption(f"{len(questions)} questions · Prenez le temps de réfléchir.")
-    with st.form(key=f"quiz_attempt_form_{selected_quiz_id}"):
-        selected_answers: dict[int, str] = {}
-        for idx, question in enumerate(questions, start=1):
-            with st.container(border=True):
-                st.markdown(f"**Question {idx} / {len(questions)} — {question.statement}**")
-                st.caption(f"Notion : {question.topic_name} · Niveau : {question.difficulty}")
-                choice = st.radio(
-                    label=f"Réponse Q{idx}",
-                    options=question.choices,
-                    index=None,
-                    key=f"q_choice_{selected_quiz_id}_{question.id}",
-                    label_visibility="collapsed",
-                )
-                if choice is not None:
-                    selected_answers[question.id] = choice
+    position = min(session["position"], len(questions) - 1)
+    question = questions[position]
+    answers = session["answers"]
+    total = len(questions)
+    st.progress(len(answers) / total, text=f"{len(answers)} réponse(s) sur {total}")
+    with st.container(border=True):
+        st.caption(f"Question {position + 1} / {total} · {question.topic_name} · {question.difficulty}")
+        st.text(question.statement)
+        saved_answer = answers.get(question.id)
+        widget_key = f"quiz_choice_{selected_quiz_id}_{question.id}"
+        choice = st.radio(
+            "Votre réponse",
+            options=question.choices,
+            index=question.choices.index(saved_answer) if saved_answer in question.choices else None,
+            key=widget_key,
+        )
+        if choice is not None:
+            answers[question.id] = choice
 
-        submitted = st.form_submit_button("Valider mes réponses", type="primary")
+    previous, following = st.columns(2)
+    if previous.button("Précédente", disabled=position == 0, use_container_width=True):
+        session["position"] -= 1
+        st.rerun()
+    if following.button(
+        "Suivante", type="primary", disabled=position == total - 1 or choice is None,
+        use_container_width=True,
+    ):
+        session["position"] += 1
+        st.rerun()
 
-    if submitted:
-        if len(selected_answers) != len(questions):
-            st.warning("Veuillez sélectionner une réponse pour chaque question.")
-        else:
-            start_ts = st.session_state.get("quiz_start_time")
-            elapsed = time.monotonic() - start_ts if start_ts else None
-            provider = create_llm_provider(settings)
-            quiz_service = QuizService(provider, doc_repo, quiz_repo, attempt_repo)
-            correction = quiz_service.submit_attempt(
+    # Accès direct : l'étudiant peut relire et modifier une réponse.
+    target = st.selectbox(
+        "Aller à une question", list(range(total)), index=position,
+        format_func=lambda i: f"Question {i + 1}" + (" · répondue" if questions[i].id in answers else ""),
+        key=f"quiz_jump_{selected_quiz_id}_{position}",
+    )
+    if target != position:
+        session["position"] = target
+        st.rerun()
+
+    if st.button("Terminer et corriger", type="primary", disabled=len(answers) != total):
+        try:
+            service = QuizService(None, doc_repo, quiz_repo, attempt_repo)
+            session["correction"] = service.submit_attempt(
                 quiz_id=selected_quiz_id,
-                answers_by_question_id=selected_answers,
-                duration_seconds=elapsed,
+                answers_by_question_id=answers,
+                duration_seconds=time.monotonic() - session["started"],
             )
-            st.session_state["last_correction"] = correction
-            st.session_state["quiz_start_time"] = time.monotonic()
             st.rerun()
-
+        except ValueError as exc:
+            st.error(str(exc))
 
 
 def _render_correction(result: AttemptCorrectionResult) -> None:
