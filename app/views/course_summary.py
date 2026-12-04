@@ -23,7 +23,7 @@ def render_summary_tab(
         sec.id: f"{sec.order_index}. {sec.title}" for sec in sections if sec.id is not None
     }
 
-    col_scope, col_btn = st.columns([3, 1])
+    col_scope, col_btn = st.columns([3, 1], vertical_alignment="bottom")
     with col_scope:
         chosen_section_id = st.selectbox(
             "Périmètre de la fiche",
@@ -32,8 +32,6 @@ def render_summary_tab(
             key=f"summary_scope_{doc_id}",
         )
     with col_btn:
-        st.write("")
-        st.write("")
         generate_clicked = st.button(
             "Générer la fiche",
             type="primary",
