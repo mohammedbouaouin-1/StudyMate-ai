@@ -108,6 +108,12 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
         st.info("Aucun document importé pour le moment. Chargez un PDF ou le cours d'exemple ci-dessus.")
         return
 
+    search = st.text_input("Rechercher un cours", placeholder="Nom du cours…").strip().casefold()
+    documents = [doc for doc in documents if search in doc.name.casefold()]
+    if not documents:
+        st.info("Aucun cours ne correspond à cette recherche.")
+        return
+
     name_counts: dict[str, int] = {}
     for doc in documents:
         name_counts[doc.name] = name_counts.get(doc.name, 0) + 1
@@ -136,10 +142,12 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
     with col_delete:
         st.write("")
         st.write("")
-        if st.button("Supprimer", use_container_width=True):
-            doc_repo.delete_document(selected_id, remove_file=True)
-            st.session_state.pop("selected_doc_id", None)
-            st.rerun()
+        with st.popover("Supprimer"):
+            st.warning("Cette action efface aussi les quiz et résultats associés.")
+            if st.button("Confirmer la suppression", key=f"delete_doc_{selected_id}"):
+                doc_repo.delete_document(selected_id, remove_file=True)
+                st.session_state.pop("selected_doc_id", None)
+                st.rerun()
 
     selected_doc = doc_by_id[selected_id]
     sections = doc_repo.get_sections(selected_id)
