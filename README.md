@@ -4,7 +4,7 @@ Un carnet d'apprentissage numérique qui transforme les cours en questions, cons
 
 ## Démarrer sur Windows
 
-Python 3.12 est la version utilisée par les tests automatiques.
+Python 3.12 est recommandé.
 
 ```powershell
 python -m venv .venv
@@ -68,23 +68,19 @@ StudyMate-ai/
 │   └── ml/                     # Simulation et modèles
 ├── scripts/                    # Évaluations reproductibles
 ├── notebooks/                  # Expérimentation
-├── tests/
 ├── data/sample_course.md
 ├── requirements.txt
 └── .env.example
 ```
 
-La validation repose sur les tests Python et les bancs d’évaluation RAG et ML. Sur la version fonctionnelle de référence, 91 tests Python ont réussi. Les appels IA réels restent à vérifier.
-
-## Vérifier le projet
+## Reproduire les expérimentations RAG et ML
 
 ```powershell
-python -m pytest -q
 python -m scripts.evaluate_retrieval
 python -m scripts.evaluate_ml
 ```
 
-GitHub Actions exécute les tests et les bancs d'essai. Les tests automatisés de Streamlit ne remplacent pas la vérification visuelle dans un navigateur.
+Ces scripts permettent de reproduire les résultats expérimentaux présentés dans le rapport. Les appels IA réels restent à vérifier.
 
 ## Limites à connaître
 
