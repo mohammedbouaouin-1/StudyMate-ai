@@ -1,77 +1,16 @@
-"""Menu du carnet et textes des pages, indépendants de la logique métier."""
+"""Six espaces, avec des sous-pages affichées seulement si nécessaire."""
 import streamlit as st
 
-
-PAGES: dict[str, tuple[str, str, str]] = {
-    "Accueil": (
-        "Carnet d'étude",
-        "À mon bureau",
-        "Les cours ouverts, les notions à reprendre et le chemin déjà parcouru.",
-    ),
-    "Mes cours": (
-        "Bibliothèque",
-        "Mes cours, mes repères",
-        "Retrouvez vos notes, feuilletez les chapitres et repérez ce qui mérite un détour.",
-    ),
-    "Tuteur IA": (
-        "Dans les marges du cours",
-        "Une question au cours",
-        "Une définition qui résiste ? Une formule mal comprise ? Revenons au texte ensemble.",
-    ),
-    "Générer un quiz": (
-        "Atelier",
-        "Fermer le cours, ouvrir le quiz",
-        "Choisissez un chapitre ou une notion à travailler, puis essayez de répondre sans vos notes.",
-    ),
-    "Passer un quiz": (
-        "Entraînement",
-        "À vous de jouer",
-        "Prenez le temps de réfléchir. Les explications arrivent après la dernière réponse.",
-    ),
-    "Fiches de révision": (
-        "Cartes de poche",
-        "Les fiches à retourner",
-        "Essayez de retrouver la réponse avant de retourner la fiche.",
-    ),
-    "Carnet d’erreurs": (
-        "Les ratures utiles",
-        "Ce que mes erreurs m’apprennent",
-        "Reprenez une réponse qui vous a échappé, puis tentez de la retrouver sans aide.",
-    ),
-    "Rendez-vous": (
-        "Quelques minutes pour le cours",
-        "Mon rendez-vous avec le cours",
-        "Revenez sur ce qui mérite votre attention, le temps d’une courte séance.",
-    ),
-    "Planning": (
-        "Organisation",
-        "Les prochains rendez-vous",
-        "Un rendez-vous avec chaque notion, au moment où il vaut la peine de la revoir.",
-    ),
-    "Fil des connaissances": (
-        "Le cours, vu d’ensemble",
-        "Le fil des connaissances",
-        "Explorez les chapitres et repérez les notions qui méritent encore un détour.",
-    ),
-    "Suivi & ML": (
-        "Analytique",
-        "Ce que je retiens",
-        "Regardez vos résultats réels, puis explorez séparément les expériences de Machine Learning.",
-    ),
-    "Paramètres": (
-        "Configuration",
-        "Les coulisses du carnet",
-        "Ce qui reste sur votre ordinateur et ce que vous partagez avec le modèle IA.",
-    ),
+GROUPS = {
+    "Accueil": ["Accueil"],
+    "Mes cours": ["Mes cours"],
+    "Apprendre": ["Tuteur IA", "Fil des connaissances"],
+    "S’entraîner": ["Générer un quiz", "Passer un quiz", "Examen blanc", "Réponse libre"],
+    "Réviser": ["Rendez-vous", "Fiches de révision", "Carnet d’erreurs", "Planning"],
+    "Ma progression": ["Suivi & ML", "Bilan hebdomadaire"],
+    "Paramètres": ["Paramètres"],
 }
-
-
-MENU_GROUPS = [
-    ("Mon espace", ["Accueil", "Mes cours", "Tuteur IA"]),
-    ("S’entraîner", ["Générer un quiz", "Passer un quiz", "Fiches de révision", "Carnet d’erreurs"]),
-    ("S’organiser", ["Rendez-vous", "Planning", "Fil des connaissances"]),
-    ("Comprendre", ["Suivi & ML", "Paramètres"]),
-]
+PAGES = {page for pages in GROUPS.values() for page in pages}
 
 
 def go_to(page: str) -> None:
@@ -79,24 +18,30 @@ def go_to(page: str) -> None:
     st.rerun()
 
 
-def render_sidebar(current_page: str, totals: dict[str, int], attempts_count: int) -> None:
+def render_sidebar(current_page: str) -> None:
     with st.sidebar:
         st.title("StudyMate")
-        st.caption("Un peu mieux, chaque jour")
+        st.caption("Mon espace de révision")
+        for label, pages in GROUPS.items():
+            active = current_page in pages
+            if st.button(label, key=f"nav_{label}",
+                         type="primary" if active else "secondary",
+                         use_container_width=True) and not active:
+                go_to(pages[0])
         st.divider()
-        for group_name, pages in MENU_GROUPS:
-            st.caption(group_name)
-            for page_name in pages:
-                is_active = page_name == current_page
-                if st.button(
-                    page_name,
-                    key=f"nav_{page_name}",
-                    type="primary" if is_active else "secondary",
-                    use_container_width=True,
-                ) and not is_active:
-                    go_to(page_name)
-
-        st.divider()
-        st.caption(f'{totals["documents"]} cours · {totals["topics"]} notions')
-        st.caption(f'{totals["quizzes"]} quiz · {attempts_count} séances')
         st.caption("Données locales · SQLite")
+
+
+def render_section_menu(current_page: str) -> None:
+    for label, pages in GROUPS.items():
+        if current_page not in pages:
+            continue
+        if len(pages) > 1:
+            st.caption(label)
+            columns = st.columns(len(pages))
+            for column, page in zip(columns, pages):
+                if column.button(page, key=f"section_{page}",
+                                 type="primary" if current_page == page else "secondary",
+                                 use_container_width=True) and current_page != page:
+                    go_to(page)
+        return
