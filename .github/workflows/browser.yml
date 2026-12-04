@@ -1,0 +1,45 @@
+name: Interface StudyMate
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LLM_PROVIDER: mock
+      DATABASE_PATH: ${{ runner.temp }}/studymate-browser.db
+      UPLOAD_DIR: ${{ runner.temp }}/studymate-browser-uploads
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Lancer Streamlit et vérifier les pages
+        run: |
+          python -m streamlit run app/main.py --server.headless true > streamlit.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8501/_stcore/health; then break; fi
+            sleep 1
+          done
+          python scripts/browser_check.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-interface
+          path: |
+            browser-screenshots/
+            streamlit.log
+          retention-days: 7
