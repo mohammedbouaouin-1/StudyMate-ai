@@ -6,7 +6,7 @@ import streamlit as st
 
 from app.navigation import go_to
 from app.course_labels import document_labels
-from app.styles import render_html
+from app.styles import render_html, render_question
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
@@ -102,7 +102,7 @@ def render_quiz_runner(
     progress = st.empty()
     with st.container(border=True):
         st.caption(f"Question {position + 1} / {total} · {question.topic_name} · {question.difficulty}")
-        render_html(f'<div class="sm-question">{html.escape(question.statement)}</div>')
+        render_question(question.statement)
         saved_answer = answers.get(question.id)
         widget_key = f"quiz_choice_{selected_quiz_id}_{question.id}"
         choice = st.radio(
