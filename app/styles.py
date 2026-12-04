@@ -56,16 +56,16 @@ def render_page_header(
 
 
 def render_stat_strip(items: list[tuple[str, str, str]]) -> None:
-    cells = [
-        (
+    cells = []
+    for label, value, note in items:
+        cell = (
             f'<div class="sm-stat-cell">'
             f'<div class="sm-stat-label">{html.escape(label)}</div>'
             f'<div class="sm-stat-value">{html.escape(value)}</div>'
             f'<div class="sm-stat-note">{html.escape(note)}</div>'
-            f"</div>"
+            f'</div>'
         )
-        for label, value, note in items
-    ]
+        cells.append(cell)
     render_html(f'<div class="sm-stat-strip">{"".join(cells)}</div>')
 
 
