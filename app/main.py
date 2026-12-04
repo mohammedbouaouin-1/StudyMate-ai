@@ -9,7 +9,6 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from app.navigation import PAGES, render_sidebar
-from app.styles import inject_styles, render_page_header
 from app.views.analytics import render_analytics_view
 from app.views.courses import render_courses_view
 from app.views.dashboard import render_dashboard_view
@@ -46,8 +45,6 @@ def _active_model_name(settings: Settings) -> str | None:
 
 
 def main() -> None:
-    inject_styles()
-
     settings = get_settings()
     db = Database(settings.database_path)
     db.initialize()
@@ -71,7 +68,15 @@ def main() -> None:
     render_sidebar(current_page, doc_repo.count_totals(), attempt_repo.count_attempts())
 
     kicker, title, subtitle = PAGES[current_page]
-    render_page_header(kicker, title, subtitle, settings.llm_provider, _active_model_name(settings))
+    st.caption(kicker)
+    st.title(title)
+    st.write(subtitle)
+    model = _active_model_name(settings)
+    if settings.llm_provider == "mock":
+        st.caption("Mode démonstration")
+    else:
+        st.caption(f"Fournisseur : {settings.llm_provider} · {model or 'non configuré'}")
+    st.divider()
 
     if settings.llm_provider.strip().lower() == "gemini" and current_page in {"Tuteur IA", "Générer un quiz", "Mes cours", "Suivi & ML"}:
         st.caption("Confidentialité : les extraits nécessaires à la génération IA sont envoyés à Google Gemini.")
