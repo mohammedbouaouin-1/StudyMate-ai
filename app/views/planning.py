@@ -33,11 +33,13 @@ def render_planning_view(
     selected_documents = [doc_id] if doc_id is not None else list(documents)
     topic_docs = {}
     question_ids = set()
+    question_docs = {}
     for identifier in selected_documents:
         for topic in doc_repo.get_topics(identifier):
             topic_docs[topic.id] = identifier
-        for quiz in quiz_repo.list_quizzes_for_document(identifier):
-            question_ids.update(question.id for question in quiz_repo.get_quiz_questions(quiz.id))
+        for question in quiz_repo.get_flashcards_for_document(identifier):
+            question_ids.add(question.id)
+            question_docs[question.id] = identifier
 
     due_topics = [item for item in schedule if item.days_until_due <= 0]
     due_cards = [qid for qid in question_ids if qid not in reviews or reviews[qid].due_date <= today]
@@ -47,8 +49,7 @@ def render_planning_view(
     columns[2].metric("Notions planifiées", len(schedule) - len(due_topics))
 
     if due_cards and st.button("Réviser mes fiches", type="primary"):
-        if doc_id is not None:
-            st.session_state["flashcard_target_doc"] = doc_id
+        st.session_state["flashcard_target_doc"] = question_docs[min(due_cards)]
         st.session_state["current_page"] = "Fiches de révision"
         st.rerun()
 
