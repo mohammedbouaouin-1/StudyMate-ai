@@ -72,6 +72,12 @@ def render_dashboard_view(
             if st.button("Ouvrir mon carnet d’erreurs"):
                 go_to("Carnet d’erreurs")
 
+    with st.container(border=True):
+        st.write("Un moment entre deux cours ?")
+        st.caption("Cinq minutes peuvent suffire pour reprendre quelques fiches oubliées.")
+        if st.button("Préparer un rendez-vous"):
+            go_to("Rendez-vous")
+
     st.subheader("À portée de main")
     actions = [
         ("Sans les notes", "Essayez de restituer un chapitre.", "Générer un quiz"),
