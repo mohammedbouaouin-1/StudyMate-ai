@@ -4,7 +4,7 @@ import html
 import streamlit as st
 
 from app.navigation import go_to
-from app.styles import render_html
+from app.styles import render_html, render_question
 from src.repository.notebook_repository import NotebookRepository
 
 
@@ -43,7 +43,7 @@ def render_mistakes_view(repository: NotebookRepository) -> None:
             status = "Retrouvée" if mistake.resolved else "À reprendre"
             style = "sage" if mistake.resolved else "crimson"
             render_html(f'<span class="sm-pill sm-pill-{style}">{status}</span>')
-            render_html(f'<div class="sm-question">{html.escape(mistake.statement)}</div>')
+            render_question(mistake.statement)
             with st.expander("Revenir sur ma réponse"):
                 st.caption("Ce que j'avais répondu")
                 render_html(f'<div class="sm-answer-wrong">{html.escape(mistake.student_answer)}</div>')
