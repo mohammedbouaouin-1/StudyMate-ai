@@ -53,6 +53,10 @@ def render_planning_view(
         st.session_state["current_page"] = "Fiches de révision"
         st.rerun()
 
+    if st.button("Préparer une courte séance"):
+        st.session_state["current_page"] = "Rendez-vous"
+        st.rerun()
+
     st.subheader("Les sept prochains jours, sur le papier")
     week = [today + timedelta(days=i) for i in range(7)]
     rows = []
