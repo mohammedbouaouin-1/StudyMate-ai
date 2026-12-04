@@ -1,16 +1,16 @@
 
 :root {
-    --bg-paper: #F5F7FB;
+    --bg-paper: #F7F2EA;
     --bg-surface: #FFFFFF;
-    --bg-subtle: #EDF2FA;
-    --ink: #17243B;
-    --ink-muted: #52627B;
-    --ink-soft: #65748B;
-    --border: #DCE4F0;
-    --border-strong: #C4D0E3;
-    --accent: #3659C9;
-    --accent-hover: #2746AA;
-    --accent-soft: #E6EDFF;
+    --bg-subtle: #EFE5D7;
+    --ink: #33251E;
+    --ink-muted: #6C5546;
+    --ink-soft: #786354;
+    --border: #E0D1BF;
+    --border-strong: #C9B49D;
+    --accent: #805236;
+    --accent-hover: #633D28;
+    --accent-soft: #F2E4D3;
     --sage: #2F6F56;
     --sage-soft: #EDF5F1;
     --ochre: #B5791E;
@@ -42,7 +42,7 @@ footer {visibility: hidden;}
 }
 
 h1, h2, h3, .sm-serif {
-    font-family: 'Segoe UI', Arial, sans-serif !important;
+    font-family: Georgia, 'Times New Roman', serif !important;
     color: var(--ink);
     letter-spacing: -0.02em;
 }
@@ -67,8 +67,8 @@ h1, h2, h3, .sm-serif {
     margin-bottom: 0.3rem;
 }
 .sm-title {
-    font-family: 'Segoe UI', Arial, sans-serif;
-    font-size: 2.05rem;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.35rem;
     font-weight: 600;
     color: var(--ink);
     line-height: 1.15;
@@ -110,7 +110,7 @@ h1, h2, h3, .sm-serif {
 
 /* Barre latérale chaleureuse et épurée */
 [data-testid="stSidebar"] {
-    background-color: #EDF2FA;
+    background-color: #EFE5D7;
     border-right: 1px solid var(--border);
 }
 [data-testid="stSidebar"] .block-container {
@@ -136,7 +136,7 @@ h1, h2, h3, .sm-serif {
     flex-shrink: 0;
 }
 .sm-brand-name {
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: Georgia, 'Times New Roman', serif;
     font-size: 1.18rem;
     font-weight: 600;
     color: var(--ink);
@@ -173,7 +173,7 @@ h1, h2, h3, .sm-serif {
     color: #46403A;
 }
 [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
-    background: #DCE6FF;
+    background: #E8D7C2;
     color: var(--ink);
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"] {
@@ -265,9 +265,10 @@ h1, h2, h3, .sm-serif {
     box-shadow: 0 1px 4px rgba(31, 29, 26, 0.025);
 }
 .sm-card-focus {
-    background: linear-gradient(135deg, #FFFFFF 0%, #E6EDFF 100%);
-    border: 1px solid #D4E0FF;
-    border-radius: 16px;
+    background: #F9F0E3;
+    border: 1px solid #DCC6AC;
+    border-radius: 8px;
+    border-left: 4px solid var(--accent);
     padding: 1.45rem 1.6rem;
     margin-bottom: 1rem;
 }
@@ -304,8 +305,8 @@ h1, h2, h3, .sm-serif {
     cursor: pointer;
 }
 .stMain [data-testid="stRadio"] label:hover {
-    border-color: #A5B9EF;
-    background: #F5F7FB;
+    border-color: #B79575;
+    background: #F7F2EA;
 }
 .stMain [data-testid="stRadio"] label:has(input:checked) {
     border-color: var(--accent);
@@ -467,7 +468,7 @@ h1, h2, h3, .sm-serif {
     border-radius: 14px;
 }
 [data-testid="stButton"] button:focus-visible {
-    outline: 3px solid #7394F2;
+    outline: 3px solid #A47852;
     outline-offset: 3px;
 }
 @media (max-width: 640px) {
@@ -492,4 +493,35 @@ h1, h2, h3, .sm-serif {
 }
 @media (prefers-reduced-motion: reduce) {
     .stButton button, .stRadio label { transition: none !important; }
+}
+
+/* Le carnet : papier, marge et onglet de chapitre. */
+.sm-notebook {
+    background: #FFFCF6;
+    border: 1px solid var(--border);
+    border-radius: 5px 14px 14px 5px;
+    border-left: 5px solid var(--accent);
+    padding: 1.5rem 1.8rem;
+    margin: .5rem 0 1rem;
+    box-shadow: 3px 4px 0 #E8D9C8;
+    overflow-wrap: anywhere;
+}
+.sm-notebook .sm-serif { font-size: 1.55rem; line-height: 1.4; }
+.sm-notebook .sm-kicker { letter-spacing: .12em; }
+.sm-notebook p { margin: .55rem 0 0; color: var(--ink-muted); }
+.sm-brand-mark { border-radius: 4px 10px 10px 4px; }
+[data-testid="stMetric"] { background: #FFFCF6; border-radius: 8px; }
+[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+    background: #FAF3E9;
+    border-left: 3px solid var(--accent);
+}
+[data-testid="stChatMessage"] {
+    background: #FFFCF6;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+[data-testid="stChatMessageAvatarAssistant"] { background: var(--accent); }
+@media (max-width: 640px) {
+    .sm-notebook { padding: 1rem; }
+    .sm-notebook .sm-serif { font-size: 1.25rem; }
 }
