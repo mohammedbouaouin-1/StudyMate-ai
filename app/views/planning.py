@@ -57,7 +57,7 @@ def render_planning_view(
     if right.button("Préparer une courte séance", use_container_width=True):
         go_to("Rendez-vous")
 
-    st.subheader("Les sept prochains jours, sur le papier")
+    st.subheader("Les sept prochains jours")
     week = [today + timedelta(days=i) for i in range(7)]
     rows = []
     for day in week:
@@ -67,7 +67,8 @@ def render_planning_view(
             for qid in question_ids
         )
         rows.append({"Date": day.isoformat(), "Notions": count_topics, "Fiches": count_cards})
-    st.bar_chart(pd.DataFrame(rows).set_index("Date"), color=["#9D762E", "#E7C573"])
+    with st.expander("Voir la répartition de la semaine"):
+        st.bar_chart(pd.DataFrame(rows).set_index("Date"), color=["#9D762E", "#E7C573"])
     st.caption("Les révisions en retard sont regroupées sur aujourd'hui.")
 
     st.subheader("Les rendez-vous avec vos notions")
@@ -78,7 +79,11 @@ def render_planning_view(
     ]
     if not visible:
         st.success("Aucune notion à réviser dans cette période.")
-    for item in visible:
+    if len(visible) > 5:
+        page = st.number_input("Page", min_value=1, max_value=(len(visible) + 4) // 5, step=1, key="planning_page")
+    else:
+        page = 1
+    for item in visible[(page - 1) * 5:page * 5]:
         with st.container(border=True):
             left, right = st.columns([3, 1], vertical_alignment="center")
             left.text(item.topic_name)
