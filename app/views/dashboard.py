@@ -24,7 +24,7 @@ def render_dashboard_view(
     topics = analytics_service.get_topic_stats()
 
     recommendations = recommender.recommend_next_revisions(topic_stats=topics, top_k=3)
-    recent = attempt_repo.list_attempts()[:4]
+    recent = attempt_repo.list_attempts(limit=4)
 
     if not totals["documents"]:
         headline = "La première page est à vous."
@@ -75,8 +75,9 @@ def render_dashboard_view(
         ("03", "Cartes de poche", "Testez votre souvenir, une fiche à la fois.", "Fiches de révision", "Ouvrir les fiches"),
         ("04", "À noter", "Repérez les prochaines révisions.", "Planning", "Voir mon planning"),
     ]
-    for start in range(0, len(actions), 2):
-        for column, (number, label, description, page, button) in zip(st.columns(2), actions[start:start + 2], strict=True):
+    for start in (0, 2):
+        columns = st.columns(2)
+        for column, (number, label, description, page, button) in zip(columns, actions[start:start + 2]):
             with column, st.container(border=True):
                 render_html(
                     f'<div class="sm-quick"><span class="sm-quick-index">{number}</span>'
