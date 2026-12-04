@@ -170,3 +170,15 @@ python -m scripts.evaluate_retrieval
 ````
 
 Le banc d'essai utilise neuf questions prédéfinies sur un petit corpus fictif de Machine Learning, dont deux hors sujet. Hit@3 mesure la présence d'au moins une section pertinente, Recall@3 la fraction des sections attendues retrouvées, MRR@3 le rang du premier résultat pertinent, et le rejet hors sujet la fraction des questions sans réponse pour lesquelles aucun passage n'est renvoyé. Ces métriques sont calculées sans LLM ; elles ne mesurent ni la qualité des réponses générées, ni une performance généralisable à tous les cours. Une validation humaine sur de vrais documents reste nécessaire.
+
+## Le laboratoire du carnet — protocole Machine Learning
+
+La cible est la réussite de la prochaine réponse (0 ou 1), et non une mesure directe de la maîtrise. Les quatre variables sont calculées avant cette réponse : nombre de réponses passées, taux de réussite précédent, jours depuis la dernière révision, difficulté. Le simulateur conserve une graine déterministe. Sur 40 profils et 20 sessions, il produit 800 observations. GroupShuffleSplit réserve 25 % des étudiants au test ; StratifiedGroupKFold réalise trois plis uniquement sur les autres étudiants. La standardisation de la régression logistique est ajustée dans chaque pli d'entraînement via Pipeline. La régression logistique est retenue a priori ; Random Forest et la règle du taux précédent sont comparées sur les mêmes observations de test.
+
+Le laboratoire affiche Accuracy, F1, ROC-AUC, score de Brier, matrices de confusion, moyenne et écart-type de ROC-AUC en validation croisée, coefficients standardisés de la régression logistique et importance par impureté de Random Forest. La baseline n'est pas entraînée et n'a donc pas de score CV dans cette comparaison. L'écart-type CV n'est pas un intervalle de confiance. Les estimations sur les données réelles sont masquées par défaut et ne déterminent pas le planning. Le modèle n'a pas été calibré ni validé sur des étudiants réels.
+
+La comparaison linéaire/adaptative utilise les mêmes graines et le même budget de sessions dans le simulateur ; les différences dépendent de la règle de progression et d'oubli choisie. Elle n'est pas une expérience clinique ou pédagogique réelle. Les recommandations opérationnelles restent des règles explicables et SM-2.
+
+```powershell
+python -m scripts.evaluate_ml
+````
