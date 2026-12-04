@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -95,8 +96,8 @@ def test_short_revision_session(app):
     assert any(button.label == "Un autre rendez-vous" for button in app.button)
 
 
-def test_knowledge_map_opens_targeted_quiz(app, monkeypatch):
-    db = Database(Path(__import__("os").environ["DATABASE_PATH"]))
+def test_knowledge_map_opens_targeted_quiz(app):
+    db = Database(Path(os.environ["DATABASE_PATH"]))
     with db.connect() as conn:
         conn.execute("INSERT INTO topics(document_id, section_id, name) VALUES (1, 1, 'Listes')")
     app.session_state["current_page"] = "Fil des connaissances"
