@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from app.navigation import go_to
+from app.styles import render_stat_strip
 from src.repository.document_repository import DocumentRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.knowledge_map import STATUS_LABELS, build_knowledge_map
@@ -30,9 +31,10 @@ def render_knowledge_map(doc_repo: DocumentRepository, analytics: AnalyticsServi
         topic.id: stats_by_id[topic.id].status if topic.id in stats_by_id else "non_evaluee"
         for topic in topics
     }
-    columns = st.columns(4)
-    for column, (status, label) in zip(columns, STATUS_LABELS.items(), strict=True):
-        column.metric(label, sum(value == status for value in status_by_id.values()))
+    render_stat_strip([
+        (label, str(sum(value == status for value in status_by_id.values())), "Notions")
+        for status, label in STATUS_LABELS.items()
+    ])
 
     scope = st.selectbox("Regarder seulement", [None, *STATUS_LABELS],
                          format_func=lambda value: STATUS_LABELS.get(value, "Toutes les notions"))
@@ -48,14 +50,14 @@ def render_knowledge_map(doc_repo: DocumentRepository, analytics: AnalyticsServi
         labels=[html.escape(node.label) for node in nodes],
         values=[node.value for node in nodes],
         branchvalues="total",
-        marker={"colors": [node.color for node in nodes], "line": {"color": "#FFFCF6", "width": 2}},
+        marker={"colors": [node.color for node in nodes], "line": {"color": "#FFF9EF", "width": 2}},
         customdata=[html.escape(node.detail) for node in nodes],
         hovertemplate="%{label}<br>%{customdata}<extra></extra>",
         insidetextorientation="radial",
     ))
     figure.update_layout(
         height=480, margin={"l": 8, "r": 8, "t": 8, "b": 8},
-        paper_bgcolor="rgba(0,0,0,0)", font={"family": "Georgia, serif", "color": "#33251E"},
+        paper_bgcolor="rgba(0,0,0,0)", font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
         uniformtext={"minsize": 10, "mode": "hide"},
     )
     st.plotly_chart(figure, use_container_width=True, config={"displayModeBar": False})
