@@ -4,7 +4,7 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -41,13 +41,18 @@ class MasteryPredictor:
         x = df[FEATURE_COLUMNS]
         y = df[TARGET_COLUMN]
 
-        x_train, x_test, y_train, y_test = train_test_split(
-            x,
-            y,
-            test_size=0.25,
-            random_state=self.random_state,
-            stratify=y,
-        )
+        # Un étudiant simulé ne doit pas apparaître dans les deux groupes.
+        if "student_id" in df and df["student_id"].nunique() >= 4:
+            splitter = GroupShuffleSplit(n_splits=1, test_size=0.25, random_state=self.random_state)
+            train_idx, test_idx = next(splitter.split(x, y, groups=df["student_id"]))
+            x_train, x_test = x.iloc[train_idx], x.iloc[test_idx]
+            y_train, y_test = y.iloc[train_idx], y.iloc[test_idx]
+        else:
+            x_train, x_test, y_train, y_test = train_test_split(
+                x, y, test_size=0.25, random_state=self.random_state, stratify=y
+            )
+        if y_train.nunique() < 2 or y_test.nunique() < 2:
+            raise ValueError("Les deux classes doivent être présentes dans chaque groupe.")
 
         benchmarks: list[ModelBenchmark] = []
 
@@ -58,7 +63,7 @@ class MasteryPredictor:
             ModelBenchmark(
                 model_name="Baseline (règle taux >= 50%)",
                 accuracy=round(float(accuracy_score(y_test, baseline_preds)), 4),
-                f1=round(float(f1_score(y_test, baseline_preds)), 4),
+                f1=round(float(f1_score(y_test, baseline_preds, zero_division=0)), 4),
                 roc_auc=round(float(roc_auc_score(y_test, baseline_probs)), 4),
             )
         )
@@ -77,7 +82,8 @@ class MasteryPredictor:
             ),
         }
 
-        best_auc = -1.0
+        # La régression logistique est le modèle de référence choisi à l'avance.
+        # Le jeu de test sert uniquement à comparer les scores.
         for name, estimator in candidates.items():
             estimator.fit(x_train, y_train)
             preds = estimator.predict(x_test)
@@ -88,7 +94,7 @@ class MasteryPredictor:
                 ModelBenchmark(
                     model_name=name,
                     accuracy=round(float(accuracy_score(y_test, preds)), 4),
-                    f1=round(float(f1_score(y_test, preds)), 4),
+                    f1=round(float(f1_score(y_test, preds, zero_division=0)), 4),
                     roc_auc=round(auc, 4),
                 )
             )
@@ -97,8 +103,7 @@ class MasteryPredictor:
                     FEATURE_LABELS[col]: round(float(val), 4)
                     for col, val in zip(FEATURE_COLUMNS, estimator.feature_importances_, strict=True)
                 }
-            if auc > best_auc:
-                best_auc = auc
+            if name == "LogisticRegression":
                 self.model = estimator
 
         return benchmarks
