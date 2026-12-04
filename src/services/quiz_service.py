@@ -73,10 +73,11 @@ class QuizService:
             passages = self.retrieval_service.search(focus_query, sections, top_k=4)
             if not passages:
                 raise ValueError("Aucun passage ne correspond à cette notion.")
-            context_sections = [
-                sec.model_copy(update={"content": passage.content})
-                for passage in passages for sec in sections if sec.id == passage.section_id
-            ]
+            sections_by_id = {section.id: section for section in sections}
+            context_sections = []
+            for passage in passages:
+                section = sections_by_id[passage.section_id]
+                context_sections.append(section.model_copy(update={"content": passage.content}))
         else:
             context_sections = sections
 
