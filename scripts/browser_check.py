@@ -26,10 +26,15 @@ PAGES = [
 def open_page(page: Page, label: str, heading: str) -> None:
     page.get_by_test_id("stSidebar").get_by_role("button", name=label, exact=True).click()
     expect(page.get_by_role("heading", name=heading, exact=True)).to_be_visible(timeout=60000)
+    expect(page.get_by_test_id("stApp")).to_have_attribute("data-test-script-state", "notRunning", timeout=60000)
     expect(page.get_by_test_id("stException")).to_have_count(0)
 
 
 def capture(page: Page, filename: str) -> None:
+    # Le titre est rendu avant le reste de la page : attendre la fin du rerun.
+    expect(page.get_by_test_id("stApp")).to_have_attribute(
+        "data-test-script-state", "notRunning", timeout=60000,
+    )
     expect(page.get_by_test_id("stException")).to_have_count(0)
     page.screenshot(path=str(OUTPUT / filename), full_page=True, animations="disabled")
 
