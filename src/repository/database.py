@@ -96,6 +96,15 @@ CREATE INDEX IF NOT EXISTS idx_attempts_quiz ON attempts(quiz_id);
 CREATE INDEX IF NOT EXISTS idx_answers_attempt ON answers(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id);
 
+CREATE TABLE IF NOT EXISTS flashcard_reviews (
+    question_id INTEGER PRIMARY KEY,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    due_date TEXT NOT NULL,
+    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+);
+
 CREATE VIEW IF NOT EXISTS topic_stats AS
 SELECT
     t.id AS topic_id,
