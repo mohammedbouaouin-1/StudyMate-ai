@@ -72,6 +72,10 @@ def render_quiz_runner(
             key="runner_quiz_select",
         )
 
+    selected_quiz = next(quiz for quiz in quizzes if quiz.id == selected_quiz_id)
+    if selected_quiz.model_name.startswith("mock"):
+        st.caption("Quiz de démonstration : les questions sont fictives. Le score ne mesure pas votre connaissance du cours.")
+
     questions = quiz_repo.get_quiz_questions(selected_quiz_id)
     if not questions:
         st.warning("Ce quiz ne contient aucune question.")
