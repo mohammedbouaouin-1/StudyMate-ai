@@ -34,7 +34,11 @@ def render_mistakes_view(repository: NotebookRepository) -> None:
         st.info("Aucune erreur dans cette sélection.")
         return
 
-    for mistake in visible:
+    if len(visible) > 5:
+        page = st.number_input("Page des erreurs", 1, (len(visible) + 4) // 5, key="mistakes_page")
+    else:
+        page = 1
+    for mistake in visible[(page - 1) * 5:page * 5]:
         with st.container(border=True):
             st.caption(f"{mistake.document_name} · {mistake.topic_name} · {mistake.error_count} erreur(s)")
             status = "Retrouvée" if mistake.resolved else "À reprendre"
