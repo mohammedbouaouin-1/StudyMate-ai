@@ -64,7 +64,7 @@ class AttemptRepository:
         with self.db.connect() as conn:
             return int(conn.execute("SELECT COUNT(*) FROM attempts").fetchone()[0])
 
-    def list_attempts(self, document_id: int | None = None) -> list[StoredAttempt]:
+    def list_attempts(self, document_id: int | None = None, limit: int | None = None) -> list[StoredAttempt]:
         base_query = """
             SELECT
                 a.id,
@@ -91,6 +91,10 @@ class AttemptRepository:
                      a.score, a.duration_seconds
             ORDER BY a.id DESC
         """
+
+        if limit is not None:
+            base_query += " LIMIT ?"
+            params += (limit,)
 
         with self.db.connect() as conn:
             rows = conn.execute(base_query, params).fetchall()
