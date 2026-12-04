@@ -1,5 +1,4 @@
 import html
-import time
 
 import streamlit as st
 
@@ -11,7 +10,6 @@ from src.repository.document_repository import DocumentRepository
 from src.repository.quiz_repository import QuizRepository
 from src.services.llm_service import LLMError, create_llm_provider
 from src.services.quiz_service import QuizService
-from app.views.quiz_runner import render_quiz_runner  # Compatibilité avec les anciens imports
 
 
 def render_quiz_generator(
@@ -100,9 +98,7 @@ def render_quiz_generator(
                     )
                 st.session_state["active_doc_id"] = selected_doc_id
                 st.session_state["active_quiz_id"] = result.quiz_id
-                st.session_state["quiz_start_time"] = time.monotonic()
                 st.session_state["last_generated_quiz_id"] = result.quiz_id
-                st.session_state.pop("last_correction", None)
                 if len(result.questions) < num_questions:
                     st.warning(f"{len(result.questions)} questions valides sur {num_questions} demandées. Les questions non conformes ont été écartées.")
                 st.success(
@@ -138,4 +134,3 @@ def render_quiz_generator(
                 </div>
                 """
             )
-
