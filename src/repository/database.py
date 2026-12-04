@@ -105,6 +105,15 @@ CREATE TABLE IF NOT EXISTS flashcard_reviews (
     FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS section_notes (
+    section_id INTEGER PRIMARY KEY,
+    content TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_answers_question_latest ON answers(question_id, id DESC);
+
 CREATE VIEW IF NOT EXISTS topic_stats AS
 SELECT
     t.id AS topic_id,
