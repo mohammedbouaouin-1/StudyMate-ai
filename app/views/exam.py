@@ -1,4 +1,5 @@
 """Examen d'entraînement à partir des questions déjà enregistrées."""
+import math
 import random
 import time
 
@@ -38,6 +39,9 @@ def render_exam_view(doc_repo: DocumentRepository, quiz_repo: QuizRepository):
         count = st.selectbox("Nombre de questions", list(range(2, min(20, len(bank)) + 1)), index=min(8, len(bank) - 2))
         minutes = st.selectbox("Durée", [5, 10, 15, 20, 30], index=1, format_func=lambda n: f"{n} min")
         if st.button("Commencer l’examen", type="primary"):
+            for key in list(st.session_state):
+                if key.startswith("exam_choice_"):
+                    del st.session_state[key]
             st.session_state["exam_session"] = {
                 "questions": random.sample(bank, count), "answers": {}, "position": 0,
                 "deadline": time.monotonic() + minutes * 60, "finished": False,
@@ -68,7 +72,7 @@ def render_exam_view(doc_repo: DocumentRepository, quiz_repo: QuizRepository):
 
     @st.fragment(run_every=1)
     def timer():
-        remaining = max(0, int(session["deadline"] - time.monotonic()))
+        remaining = max(0, math.ceil(session["deadline"] - time.monotonic()))
         st.caption(f"Temps restant : {remaining // 60:02d}:{remaining % 60:02d}")
         if remaining == 0:
             st.rerun()
