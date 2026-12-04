@@ -20,5 +20,8 @@ def verified_excerpt(excerpt: str | None, context: str) -> str | None:
     """Ne conserve que les extraits présents dans le contexte envoyé au modèle."""
     if not excerpt or not excerpt.strip():
         return None
-    normalize = lambda text: " ".join(text.split()).casefold()
-    return excerpt if normalize(excerpt) in normalize(context) else None
+    normalized_excerpt = " ".join(excerpt.split()).casefold()
+    normalized_context = " ".join(context.split()).casefold()
+    if normalized_excerpt in normalized_context:
+        return excerpt
+    return None
