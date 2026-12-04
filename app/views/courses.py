@@ -1,5 +1,6 @@
 import html
 import re
+import sqlite3
 from pathlib import Path
 
 import streamlit as st
@@ -20,6 +21,8 @@ def render_courses_view(
     doc_repo: DocumentRepository,
     max_file_size_mb: int,
 ) -> None:
+    if notice := st.session_state.pop("course_notice", None):
+        st.success(notice)
     _render_upload_section(doc_service, content_service, doc_repo, max_file_size_mb)
     st.markdown("")
     _render_document_inspector(settings, doc_repo)
@@ -81,6 +84,11 @@ def _import_bytes(
 ) -> None:
     saved_path: Path | None = None
     try:
+        duplicate_id = doc_service.find_duplicate(data, doc_repo.list_documents())
+        if duplicate_id is not None:
+            st.session_state["selected_doc_id"] = duplicate_id
+            st.info("Ce fichier est déjà dans votre bibliothèque, même si son nom a changé.")
+            return
         with st.spinner("Extraction du texte et repérage des sections..."):
             saved_path = doc_service.save_uploaded_bytes(filename, data)
             extracted = doc_service.extract_document(saved_path, display_name=filename)
@@ -89,15 +97,18 @@ def _import_bytes(
             doc_id = doc_repo.save_processed_document(extracted, sections, initial_topics)
 
         st.session_state["selected_doc_id"] = doc_id
-        st.success(
+        st.session_state["course_notice"] = (
             f"Document « {extracted.name} » enregistré ({extracted.page_count} page(s), "
             f"{len(sections)} section(s), {len(initial_topics)} notion(s))."
         )
         st.rerun()
-    except DocumentError as exc:
-        if saved_path and saved_path.exists():
-            saved_path.unlink(missing_ok=True)
-        st.error(str(exc))
+    except (DocumentError, sqlite3.Error, OSError, ValueError) as exc:
+        if saved_path:
+            try:
+                saved_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        st.error(str(exc) if isinstance(exc, DocumentError) else "Import impossible. Vérifiez le fichier et le stockage local.")
 
 
 def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository) -> None:
@@ -227,11 +238,14 @@ def _render_document_inspector(settings: Settings, doc_repo: DocumentRepository)
             with col_btn:
                 submitted = st.form_submit_button("Ajouter", use_container_width=True)
             if submitted and new_topic.strip():
-                created_id = doc_repo.add_topic(selected_id, new_topic)
-                if created_id is None:
-                    st.warning("Cette notion existe déjà pour ce document.")
-                else:
-                    st.rerun()
+                try:
+                    created_id = doc_repo.add_topic(selected_id, new_topic)
+                    if created_id is None:
+                        st.warning("Cette notion existe déjà pour ce document.")
+                    else:
+                        st.rerun()
+                except ValueError as exc:
+                    st.warning(str(exc))
 
         if not topics:
             st.info("Aucune notion enregistrée pour ce document.")
