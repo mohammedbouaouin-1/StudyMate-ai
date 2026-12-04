@@ -3,6 +3,7 @@ import html
 
 import streamlit as st
 
+from app.navigation import go_to
 from app.styles import render_html
 
 from src.repository.attempt_repository import AttemptRepository
@@ -10,11 +11,6 @@ from src.repository.document_repository import DocumentRepository
 from src.repository.notebook_repository import NotebookRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.recommendation_service import RecommendationService
-
-
-def go_to(page: str) -> None:
-    st.session_state["current_page"] = page
-    st.rerun()
 
 
 def render_dashboard_view(
