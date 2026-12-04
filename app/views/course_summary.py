@@ -6,6 +6,7 @@ import streamlit as st
 from app.styles import render_html
 from src.config import Settings
 from src.models.schemas import SectionSchema, StudySummaryPayload
+from src.services.context_selection import select_course_context
 from src.services.llm_service import LLMError, create_llm_provider
 
 
@@ -15,6 +16,8 @@ def render_summary_tab(
     doc_name: str,
     sections: list[SectionSchema],
 ) -> None:
+    if settings.llm_provider.strip().lower() == "mock":
+        st.caption("Mode démonstration : cette synthèse est un exemple, pas une analyse IA réelle.")
     section_options: list[int | None] = [None] + [sec.id for sec in sections if sec.id is not None]
     section_labels: dict[int | None, str] = {None: "Tout le document"} | {
         sec.id: f"{sec.order_index}. {sec.title}" for sec in sections if sec.id is not None
@@ -43,12 +46,14 @@ def render_summary_tab(
         if chosen_section_id is not None:
             selected = [s for s in sections if s.id == chosen_section_id]
             title = selected[0].title if selected else doc_name
-            context = f"{selected[0].title}\n\n{selected[0].content}" if selected else ""
+            context, _ = select_course_context(selected, settings.max_context_chars)
         else:
             title = doc_name
-            context = "\n\n".join(f"## {sec.title}\n{sec.content}" for sec in sections)
+            context, _ = select_course_context(sections, settings.max_context_chars)
 
         try:
+            if not context.strip():
+                raise ValueError("Ce cours ne contient pas de texte exploitable.")
             provider = create_llm_provider(settings)
             with st.spinner(f"Rédaction de la fiche via {provider.model_name}..."):
                 summary = provider.generate_summary(title=title, context=context)
