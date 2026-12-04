@@ -18,9 +18,9 @@ Le mode `mock` fonctionne sans clé API pour essayer l'interface. Pour utiliser 
 
 ## Identité visuelle : Carnet solaire
 
-Une palette crème (`#FFF9EF`), papier clair (`#FFFDF8`), miel doux (`#F2D58C`) et encre chaude (`#352D22`). Les titres principaux utilisent DM Serif Display et le texte Manrope, chargés via Google Fonts ; en cas d'indisponibilité, les polices locales Palatino/Georgia et Trebuchet/Segoe UI prennent le relais. Le chargement des polices peut contacter Google, indépendamment du fournisseur IA. Aucun nouveau paquet Python.
+L’interface utilise exclusivement les widgets natifs de Streamlit. Les couleurs crème, jaune miel et encre sont définies dans `.streamlit/config.toml`. Aucun CSS personnalisé, HTML injecté ou chargement de police externe.
 
-Le menu est regroupé en quatre rubriques. L'accueil utilise des raccourcis en grille de deux colonnes, des indicateurs réguliers et un carnet de travail. Sur mobile, la grille d'indicateurs passe en deux colonnes et les formulaires s'empilent.
+Le menu est regroupé en quatre rubriques. L'accueil utilise des raccourcis en grille de deux colonnes, des indicateurs réguliers et un carnet de travail. L'adaptation de la mise en page est gérée par Streamlit.
 
 ## Un tour du carnet
 
@@ -30,7 +30,7 @@ Le menu est regroupé en quatre rubriques. L'accueil utilise des raccourcis en g
 - **Quiz** : génération ciblée, passage question par question et correction locale.
 - **Fiches et carnet d'erreurs** : rappel actif, historique des erreurs, échéances SM-2.
 - **Rendez-vous et planning** : séances indicatives de 5, 10 ou 20 minutes et vue hebdomadaire.
-- **Fil des connaissances** : carte interactive des chapitres et notions.
+- **Fil des connaissances** : exploration des chapitres et notions avec sections dépliables.
 - **Suivi & ML** : résultats réels et laboratoire expérimental sur profils simulés.
 
 ## Organisation
@@ -41,8 +41,6 @@ StudyMate-ai/
 │   ├── main.py                  # Démarrage et page active
 │   ├── navigation.py            # Menu et titres
 │   ├── course_labels.py         # Noms de cours affichés
-│   ├── styles.py                # Composants visuels
-│   ├── assets/studymate.css     # Thème crème et jaune doux
 │   └── views/                   # Interfaces des fonctionnalités
 │       ├── dashboard.py
 │       ├── courses.py
@@ -58,6 +56,7 @@ StudyMate-ai/
 │       ├── analytics.py
 │       ├── ml_lab.py
 │       └── settings.py
+├── .streamlit/config.toml      # Thème natif
 ├── src/
 │   ├── config.py
 │   ├── models/                 # Schémas de données
@@ -84,7 +83,7 @@ StudyMate-ai/
 - [Algorithmes, exemples de calcul et résultats](docs/algorithmes.md)
 - [Soutenance : démonstration, lecture du code et questions](docs/soutenance.md)
 
-Validation de référence (commit b017925) : [83 tests réussis et contrôle Ruff](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592542), [12 pages parcourues dans Chromium et captures](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47318592367). Les appels IA réels et l'inspection visuelle manuelle restent à vérifier.
+Validation de référence avant la simplification graphique (commit be8625f) : [84 tests réussis](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47341817768) et [12 pages contrôlées](https://github.com/mohammedbouaouin-1/StudyMate-ai/actions/runs/47341817759). Les appels IA réels restent à vérifier.
 
 ## Vérifier le projet
 
