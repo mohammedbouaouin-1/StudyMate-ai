@@ -152,3 +152,15 @@ def test_generate_then_open_quiz(app):
     assert not app.exception
     assert app.session_state["current_page"] == "Passer un quiz"
     assert f"quiz_session_{quiz_id}" in app.session_state
+
+
+def test_overview_includes_answers_without_topic(app):
+    from src.repository.attempt_repository import AttemptRepository
+    from src.services.analytics_service import AnalyticsService
+
+    db = Database(Path(os.environ["DATABASE_PATH"]))
+    AttemptRepository(db).save_attempt(1, 100, 1, [(1, "Vrai", True)])
+    analytics = AnalyticsService(db)
+    assert analytics.get_overview().total_answers == 1
+    assert analytics.get_overview(document_id=1).total_answers == 1
+    assert analytics.get_overview(document_id=999).total_answers == 0
