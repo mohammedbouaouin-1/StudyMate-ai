@@ -4,6 +4,7 @@ import time
 
 import streamlit as st
 
+from app.navigation import go_to
 from app.course_labels import document_labels
 from app.styles import render_html
 from src.config import Settings
@@ -85,8 +86,7 @@ def render_quiz_runner(
         _render_correction(session["correction"])
         if session["correction"].correct_answers < session["correction"].total_questions:
             if st.button("Retrouver mes erreurs dans le carnet"):
-                st.session_state["current_page"] = "Carnet d’erreurs"
-                st.rerun()
+                go_to("Carnet d’erreurs")
         if st.button("Refaire ce quiz", key=f"retake_{selected_quiz_id}"):
             del st.session_state[session_key]
             st.rerun()
