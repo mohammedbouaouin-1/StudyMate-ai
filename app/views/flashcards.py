@@ -1,11 +1,10 @@
 """Révision active : afficher, mémoriser puis planifier la prochaine fiche."""
-import html
 import random
 from datetime import date
 
 import streamlit as st
 
-from app.styles import render_html
+from app.styles import render_question
 from src.repository.document_repository import DocumentRepository
 from src.repository.flashcard_repository import FlashcardRepository
 from src.repository.quiz_repository import QuizRepository
@@ -63,13 +62,13 @@ def render_flashcards_view(
     st.progress((position + 1) / len(order), text=f"Fiche {position + 1} sur {len(order)}")
     with st.container(border=True):
         st.caption(f"Recto · {card.topic_name} · {card.difficulty}")
-        render_html(f'<div class="sm-question">{html.escape(card.statement)}</div>')
+        render_question(card.statement)
         if review:
             st.caption(f"Prochaine échéance : {review.due_date:%d/%m/%Y}")
         if state["revealed"]:
             st.divider()
             st.caption("Verso · Ce qu’il fallait retrouver")
-            render_html(f'<div class="sm-question">{html.escape(card.correct_answer)}</div>')
+            render_question(card.correct_answer)
             st.write(card.explanation)
             if card.source_excerpt:
                 with st.expander("Extrait du cours"):
