@@ -1,5 +1,9 @@
 """Accueil : indicateurs, raccourcis et prochaines révisions."""
+import html
+
 import streamlit as st
+
+from app.styles import render_html
 
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.document_repository import DocumentRepository
@@ -22,11 +26,33 @@ def render_dashboard_view(
     overview = analytics_service.get_overview()
     topics = analytics_service.get_topic_stats()
 
-    with st.container(border=True):
-        st.subheader("Un objectif à la fois.")
-        st.write("Transformez vos cours en connaissances durables.")
-        if st.button("Commencer à réviser", type="primary"):
-            go_to("Générer un quiz" if totals["documents"] else "Mes cours")
+    recommendations = recommender.recommend_next_revisions(topic_stats=topics, top_k=3)
+    recent = attempt_repo.list_attempts()[:4]
+
+    if not totals["documents"]:
+        headline = "La première page est à vous."
+        note = "Déposez un cours ici. Nous en ferons un carnet de questions, pas une pile de PDF."
+        action, page = "Ajouter mon premier cours", "Mes cours"
+    elif not overview.attempts_count:
+        headline = "Et si vous fermiez le cours un instant ?"
+        note = "Un premier quiz vous donnera un point de départ, sans enjeu de note."
+        action, page = "Essayer un premier quiz", "Générer un quiz"
+    elif recommendations:
+        headline = f"Un détour par {recommendations[0].topic_name}"
+        note = recommendations[0].reason
+        action, page = "Retrouver mes priorités", "Planning"
+    else:
+        headline = "Reprendre là où vous en étiez."
+        note = "Vos dernières réponses restent dans le carnet."
+        action, page = "Revoir mes fiches", "Fiches de révision"
+
+    render_html(
+        f'<div class="sm-notebook"><div class="sm-kicker">Sur le coin du bureau</div>'
+        f'<div class="sm-serif">{html.escape(headline)}</div>'
+        f'<p>{html.escape(note)}</p></div>'
+    )
+    if st.button(action, type="primary"):
+        go_to(page)
 
     cards = st.columns(4)
     cards[0].metric("Cours", totals["documents"])
@@ -38,24 +64,23 @@ def render_dashboard_view(
         st.info("Importez un PDF, TXT ou Markdown pour démarrer.")
         return
 
-    st.subheader("Accès rapide")
+    st.subheader("À portée de main")
     actions = [
-        ("Créer un quiz", "Testez vos connaissances.", "Générer un quiz"),
-        ("Tuteur IA", "Clarifiez un point du cours.", "Tuteur IA"),
-        ("Flashcards", "Mémorisez à votre rythme.", "Fiches de révision"),
-        ("Planning", "Organisez vos révisions.", "Planning"),
+        ("Sans les notes", "Essayez de restituer un chapitre.", "Générer un quiz"),
+        ("Un doute ?", "Retournez au passage qui vous pose problème.", "Tuteur IA"),
+        ("Cartes de poche", "Retournez une fiche, puis jugez votre souvenir.", "Fiches de révision"),
+        ("À noter", "Retrouvez vos prochains rendez-vous.", "Planning"),
     ]
     for column, (label, description, page) in zip(st.columns(len(actions)), actions, strict=True):
         with column, st.container(border=True):
             st.write(label)
             st.caption(description)
-            if st.button("Ouvrir", key=f"dashboard_{page}", use_container_width=True):
+            if st.button("Y aller", key=f"dashboard_{page}", use_container_width=True):
                 go_to(page)
 
     left, right = st.columns([3, 2], gap="large")
     with left:
-        st.subheader("Vos priorités")
-        recommendations = recommender.recommend_next_revisions(topic_stats=topics, top_k=3)
+        st.subheader("À reprendre dans les marges")
         if not recommendations:
             st.info("Les recommandations apparaîtront après l'ajout de notions.")
         for recommendation in recommendations:
@@ -75,7 +100,7 @@ def render_dashboard_view(
                     go_to("Générer un quiz")
 
     with right:
-        st.subheader("Votre progression")
+        st.subheader("Ce qui reste en mémoire")
         evaluated = [topic for topic in topics if topic.attempts_count > 0]
         with st.container(border=True):
             if evaluated:
@@ -89,10 +114,9 @@ def render_dashboard_view(
             if st.button("Voir mes statistiques"):
                 go_to("Suivi & ML")
 
-        st.subheader("Dernières sessions")
-        recent = attempt_repo.list_attempts()[:4]
+        st.subheader("Les pages déjà tournées")
         if not recent:
-            st.caption("Votre historique apparaîtra après votre premier quiz.")
+            st.caption("Votre premier quiz laissera une trace ici.")
         for attempt in recent:
             with st.container(border=True):
                 st.text(attempt.document_name)
