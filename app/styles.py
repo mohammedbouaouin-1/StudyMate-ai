@@ -4,20 +4,19 @@ import streamlit as st
 
 CUSTOM_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap');
 
 :root {
-    --bg-paper: #FAF8F5;
+    --bg-paper: #F5F7FB;
     --bg-surface: #FFFFFF;
-    --bg-subtle: #F3EFE9;
-    --ink: #1F1D1A;
-    --ink-muted: #6E675F;
-    --ink-soft: #9A9288;
-    --border: #E8E2D9;
-    --border-strong: #D9D0C3;
-    --accent: #C85A32;
-    --accent-hover: #AF4B27;
-    --accent-soft: #FDF1EC;
+    --bg-subtle: #EDF2FA;
+    --ink: #17243B;
+    --ink-muted: #52627B;
+    --ink-soft: #65748B;
+    --border: #DCE4F0;
+    --border-strong: #C4D0E3;
+    --accent: #3659C9;
+    --accent-hover: #2746AA;
+    --accent-soft: #E6EDFF;
     --sage: #2F6F56;
     --sage-soft: #EDF5F1;
     --ochre: #B5791E;
@@ -27,7 +26,7 @@ CUSTOM_CSS = """
 }
 
 html, body, [class*="css"] {
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     color: var(--ink);
 }
 
@@ -45,11 +44,11 @@ footer {visibility: hidden;}
 .block-container {
     padding-top: 3.25rem;
     padding-bottom: 4rem;
-    max-width: 1080px;
+    max-width: 1200px;
 }
 
 h1, h2, h3, .sm-serif {
-    font-family: 'Fraunces', Georgia, serif !important;
+    font-family: 'Segoe UI', Arial, sans-serif !important;
     color: var(--ink);
     letter-spacing: -0.02em;
 }
@@ -74,7 +73,7 @@ h1, h2, h3, .sm-serif {
     margin-bottom: 0.3rem;
 }
 .sm-title {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 2.05rem;
     font-weight: 600;
     color: var(--ink);
@@ -117,7 +116,7 @@ h1, h2, h3, .sm-serif {
 
 /* Barre latérale chaleureuse et épurée */
 [data-testid="stSidebar"] {
-    background-color: #F4F0E9;
+    background-color: #EDF2FA;
     border-right: 1px solid var(--border);
 }
 [data-testid="stSidebar"] .block-container {
@@ -143,7 +142,7 @@ h1, h2, h3, .sm-serif {
     flex-shrink: 0;
 }
 .sm-brand-name {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 1.18rem;
     font-weight: 600;
     color: var(--ink);
@@ -180,7 +179,7 @@ h1, h2, h3, .sm-serif {
     color: #46403A;
 }
 [data-testid="stSidebar"] .stButton > button[kind="secondary"]:hover {
-    background: #EAE4DA;
+    background: #DCE6FF;
     color: var(--ink);
 }
 [data-testid="stSidebar"] .stButton > button[kind="primary"] {
@@ -208,7 +207,7 @@ h1, h2, h3, .sm-serif {
     padding: 0.6rem 0.75rem;
 }
 .sm-mini-stat-val {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 1.25rem;
     font-weight: 600;
     color: var(--ink);
@@ -249,7 +248,7 @@ h1, h2, h3, .sm-serif {
     color: var(--ink-soft);
 }
 .sm-stat-value {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 1.9rem;
     font-weight: 600;
     color: var(--ink);
@@ -272,8 +271,8 @@ h1, h2, h3, .sm-serif {
     box-shadow: 0 1px 4px rgba(31, 29, 26, 0.025);
 }
 .sm-card-focus {
-    background: linear-gradient(135deg, #FFFFFF 0%, #FDF5F1 100%);
-    border: 1px solid #ECD5CA;
+    background: linear-gradient(135deg, #FFFFFF 0%, #E6EDFF 100%);
+    border: 1px solid #D4E0FF;
     border-radius: 16px;
     padding: 1.45rem 1.6rem;
     margin-bottom: 1rem;
@@ -311,8 +310,8 @@ h1, h2, h3, .sm-serif {
     cursor: pointer;
 }
 .stMain [data-testid="stRadio"] label:hover {
-    border-color: #D9B7A9;
-    background: #FCF9F6;
+    border-color: #A5B9EF;
+    background: #F5F7FB;
 }
 .stMain [data-testid="stRadio"] label:has(input:checked) {
     border-color: var(--accent);
@@ -403,7 +402,7 @@ h1, h2, h3, .sm-serif {
     margin-bottom: 0.9rem;
 }
 .sm-bristol-question {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: 'Segoe UI', Arial, sans-serif;
     font-size: 1.45rem;
     font-weight: 500;
     color: var(--ink);
@@ -465,6 +464,21 @@ h1, h2, h3, .sm-serif {
     height: 100%;
     border-radius: 999px;
     background: linear-gradient(90deg, var(--accent) 0%, var(--sage) 100%);
+}
+
+[data-testid="stMetric"] {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    border-radius: 14px;
+}
+[data-testid="stButton"] button:focus-visible {
+    outline: 3px solid #7394F2;
+    outline-offset: 3px;
+}
+@media (max-width: 640px) {
+    .block-container { padding: 1rem .85rem 2rem; }
+    .sm-title { font-size: 1.65rem; }
 }
 </style>
 """
