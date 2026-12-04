@@ -63,7 +63,7 @@ def main() -> None:
     render_section_menu(current_page)
     st.title(current_page)
 
-    if settings.llm_provider.strip().lower() == "gemini" and current_page in {"Tuteur IA", "Générer un quiz", "Mes cours", "Suivi & ML"}:
+    if settings.llm_provider.strip().lower() == "gemini" and current_page in {"Tuteur IA", "Générer un quiz", "Mes cours", "Suivi & ML", "Réponse libre"}:
         st.caption("Confidentialité : les extraits nécessaires à la génération IA sont envoyés à Google Gemini.")
 
     if current_page == "Accueil":
@@ -95,7 +95,7 @@ def main() -> None:
     elif current_page == "Examen blanc":
         render_exam_view(doc_repo, quiz_repo)
     elif current_page == "Réponse libre":
-        render_written_practice(doc_repo, quiz_repo)
+        render_written_practice(settings, doc_repo)
     elif current_page == "Bilan hebdomadaire":
         render_weekly_review(attempt_repo)
     elif current_page == "Paramètres":
