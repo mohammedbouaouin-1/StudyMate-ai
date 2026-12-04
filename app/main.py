@@ -15,6 +15,7 @@ from app.views.flashcards import render_flashcards_view
 from app.views.mistakes import render_mistakes_view
 from app.views.planning import render_planning_view
 from app.views.quiz import render_quiz_generator, render_quiz_runner
+from app.views.revision_session import render_revision_session
 from app.views.settings import render_settings_view
 from app.views.tutor import render_tutor_view
 from src.config import Settings, get_settings
@@ -65,6 +66,11 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Les ratures utiles",
         "Ce que mes erreurs m’apprennent",
         "Reprenez une réponse qui vous a échappé, puis tentez de la retrouver sans aide.",
+    ),
+    "Rendez-vous": (
+        "Quelques minutes pour le cours",
+        "Mon rendez-vous avec le cours",
+        "Revenez sur ce qui mérite votre attention, le temps d’une courte séance.",
     ),
     "Planning": (
         "Organisation",
@@ -167,6 +173,8 @@ def main() -> None:
         render_flashcards_view(doc_repo, quiz_repo)
     elif current_page == "Carnet d’erreurs":
         render_mistakes_view(NotebookRepository(db))
+    elif current_page == "Rendez-vous":
+        render_revision_session(doc_repo, quiz_repo, analytics_service)
     elif current_page == "Planning":
         render_planning_view(doc_repo, quiz_repo, analytics_service)
     elif current_page == "Suivi & ML":
