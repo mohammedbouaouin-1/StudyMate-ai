@@ -48,7 +48,8 @@ def render_dashboard_view(
             if st.button(action, type="primary", use_container_width=True):
                 go_to(page)
         with right:
-            render_html('<div class="sm-desk-note"><span class="sm-kicker">Un moment pour soi</span><h3>Une petite séance</h3><p>5, 10 ou 20 minutes. Une chose à la fois.</p></div>')
+            st.subheader("Une petite séance")
+            st.write("5, 10 ou 20 minutes. Une chose à la fois.")
             if st.button("Préparer un rendez-vous", use_container_width=True):
                 go_to("Rendez-vous")
 
