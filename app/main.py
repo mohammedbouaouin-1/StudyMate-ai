@@ -14,6 +14,7 @@ from app.views.dashboard import render_dashboard_view
 from app.views.flashcards import render_flashcards_view
 from app.views.planning import render_planning_view
 from app.views.quiz import render_quiz_generator, render_quiz_runner
+from app.views.settings import render_settings_view
 from app.views.tutor import render_tutor_view
 from src.config import Settings, get_settings
 from src.repository.attempt_repository import AttemptRepository
@@ -67,6 +68,11 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Analytique",
         "Suivi et modèles ML",
         "Visualisez votre maîtrise par notion et comparez les approches de recommandation.",
+    ),
+    "Paramètres": (
+        "Configuration",
+        "Paramètres et confidentialité",
+        "Comprenez le mode IA actif et le stockage de vos données.",
     ),
 }
 
@@ -135,6 +141,9 @@ def main() -> None:
     kicker, title, subtitle = PAGES[current_page]
     render_page_header(kicker, title, subtitle, settings.llm_provider, _active_model_name(settings))
 
+    if settings.llm_provider.strip().lower() == "gemini" and current_page in {"Tuteur IA", "Générer un quiz", "Mes cours", "Suivi & ML"}:
+        st.caption("Confidentialité : les extraits nécessaires à la génération IA sont envoyés à Google Gemini.")
+
     if current_page == "Accueil":
         render_dashboard_view(doc_repo, attempt_repo, analytics_service, recommender)
     elif current_page == "Mes cours":
@@ -155,6 +164,9 @@ def main() -> None:
         render_analytics_view(
             settings, doc_repo, quiz_repo, attempt_repo, analytics_service, recommender
         )
+
+    elif current_page == "Paramètres":
+        render_settings_view(settings)
 
     totals = doc_repo.count_totals()
     attempts_count = len(attempt_repo.list_attempts())
