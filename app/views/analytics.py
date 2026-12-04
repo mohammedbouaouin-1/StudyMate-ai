@@ -237,17 +237,18 @@ def render_analytics_view(
 
     if topic_stats:
         st.divider()
-        st.subheader("Planning de révision (Répétition espacée SM-2)")
+        st.subheader("Les prochaines révisions")
         st.caption(
-            "Calcule la date optimale de révision pour chaque notion et estime la probabilité "
-            "de réussite au prochain quiz via Scikit-learn."
+            "Les dates sont des repères heuristiques fondés sur les résultats de quiz, pas des dates optimales garanties."
         )
         now = datetime.now(UTC)
         sr_service = SpacedRepetitionService()
         schedule = sr_service.build_schedule(topic_stats, now=now)
         stats_by_id = {s.topic_id: s for s in topic_stats}
-        st.info("Les probabilités ML sont des estimations issues de données simulées, non validées sur des étudiants réels.")
-        live_predictor = _get_trained_predictor()
+        show_prediction = st.checkbox("Afficher les estimations ML expérimentales", value=False)
+        if show_prediction:
+            st.warning("Modèle entraîné sur des profils simulés. Ces estimations ne sont pas des probabilités validées sur de vrais étudiants.")
+        live_predictor = _get_trained_predictor() if show_prediction else None
 
         schedule_rows = []
         for item in schedule:
@@ -264,14 +265,14 @@ def render_analytics_view(
                 prev_success_rate=prev_rate,
                 days_since_last=days_since,
                 difficulty_code=1,
-            )
+            ) if live_predictor is not None else None
             schedule_rows.append(
                 {
                     "Notion": item.topic_name,
                     "Échéance": item.due_label,
                     "Intervalle SM-2": f"{item.interval_days} j" if item.interval_days else "—",
                     "Facteur facilité": item.ease_factor,
-                    "Réussite estimée (ML)": f"{pred_prob * 100:.0f} %",
+                    **({"Estimation simulée (niveau moyen)": f"{pred_prob * 100:.0f} %"} if pred_prob is not None else {}),
                 }
             )
         st.dataframe(
@@ -281,56 +282,63 @@ def render_analytics_view(
         )
 
     st.divider()
-    with st.expander("Expérimentation ML (Scikit-learn) — Comparaison des modèles"):
-        st.caption(
-            "Compare en direct la révision linéaire face au moteur adaptatif, puis évalue "
-            "LogisticRegression et RandomForest face à la baseline simple."
-        )
-        st.caption("Données synthétiques : séparation par étudiant, régression logistique choisie à l’avance. Les scores ne prouvent pas une efficacité réelle.")
+    with st.expander("Le laboratoire du carnet — expériences ML"):
+        st.caption("Ce laboratoire utilise uniquement des étudiants fictifs. Il ne mesure pas l'efficacité réelle de StudyMate.")
+        students = st.select_slider("Nombre de profils simulés", options=[40, 80, 120], value=40)
+        seed = st.number_input("Graine de reproductibilité", min_value=0, max_value=9999, value=42, step=1)
         if st.button("Lancer le benchmark ML", key="run_ml_benchmark"):
-            with st.spinner("Simulation et entraînement Scikit-learn en cours..."):
-                sim_df = compare_revision_strategies(n_students=25, n_topics=6, n_sessions=15)
-                dataset = generate_training_dataset(n_students=35, n_topics=6, n_sessions=18)
-                predictor = MasteryPredictor(random_state=42)
-                benchmarks = predictor.evaluate_models(dataset)
-                importance_df = predictor.get_feature_importances()
+            try:
+                with st.spinner("Simulation et entraînement Scikit-learn…"):
+                    dataset = generate_training_dataset(n_students=students, n_topics=6, n_sessions=20, seed=seed)
+                    predictor = MasteryPredictor(random_state=seed)
+                    benchmarks = predictor.evaluate_models(dataset)
+                    sim_df = compare_revision_strategies(n_students=students, n_topics=6, n_sessions=20, seed=seed)
+                st.session_state["ml_experiment"] = (students, seed, predictor, benchmarks, sim_df, len(dataset))
+            except ValueError as exc:
+                st.session_state.pop("ml_experiment", None)
+                st.error(str(exc))
 
-            b1, b2 = st.columns(2)
-            with b1:
-                st.markdown("**Révision linéaire vs adaptative (25 profils)**")
-                st.metric(
-                    "Maîtrise min. moyenne (Linéaire)",
-                    f"{sim_df['maitrise_min_lineaire'].mean() * 100:.1f} %",
-                )
-                st.metric(
-                    "Maîtrise min. moyenne (Adaptative)",
-                    f"{sim_df['maitrise_min_adaptative'].mean() * 100:.1f} %",
-                    delta=f"{(sim_df['maitrise_min_adaptative'].mean() - sim_df['maitrise_min_lineaire'].mean()) * 100:+.1f} %",
-                )
-            with b2:
-                st.markdown("**Benchmark Scikit-learn (Accuracy / F1 / ROC-AUC)**")
-                st.dataframe(
-                    pd.DataFrame([b.__dict__ for b in benchmarks]),
-                    use_container_width=True,
-                    hide_index=True,
-                )
+        experiment = st.session_state.get("ml_experiment")
+        if experiment is not None:
+            used_students, used_seed, predictor, benchmarks, sim_df, rows = experiment
+            st.caption(f"Expérience affichée : {used_students} profils, graine {used_seed}, {rows} observations.")
+            split = predictor.split_summary
+            a, b = st.columns(2)
+            a.metric("Étudiants d'entraînement", split["train_students"])
+            b.metric("Étudiants de test", split["test_students"])
+            st.write("Validation croisée à trois plis par étudiant sur l'entraînement ; test final sur des profils distincts. La régression logistique est choisie à l'avance.")
+            table = pd.DataFrame([item.__dict__ for item in benchmarks]).rename(columns={
+                "model_name": "Modèle", "accuracy": "Accuracy", "f1": "F1",
+                "roc_auc": "AUC test", "brier": "Brier test",
+                "cv_auc_mean": "AUC validation", "cv_auc_std": "Écart-type validation",
+            })
+            st.dataframe(table, hide_index=True, use_container_width=True)
+            st.caption("Accuracy : proportion de réponses bien classées. F1 : compromis précision/rappel. AUC : discrimination. Brier : erreur quadratique des probabilités (plus faible = mieux).")
 
-            if not importance_df.empty:
-                st.markdown("**Importance des variables (RandomForest)**")
-                fig_imp = px.bar(
-                    importance_df,
-                    x="Importance",
-                    y="Variable",
-                    orientation="h",
-                    color_discrete_sequence=["#2F6F56"],
-                )
-                fig_imp.update_layout(
-                    font={"family": "Segoe UI, sans-serif", "color": "#33251E"},
-                    plot_bgcolor="rgba(0,0,0,0)",
-                    paper_bgcolor="rgba(0,0,0,0)",
-                    xaxis={"gridcolor": "#E0D1BF"},
-                    yaxis={"autorange": "reversed"},
-                    height=240,
-                    margin={"l": 10, "r": 10, "t": 10, "b": 10},
-                )
-                st.plotly_chart(fig_imp, use_container_width=True)
+            chosen_model = st.selectbox("Matrice de confusion", list(predictor.confusions))
+            matrix = pd.DataFrame(predictor.confusions[chosen_model],
+                                  index=["Échec réel", "Réussite réelle"],
+                                  columns=["Échec prédit", "Réussite prédite"])
+            st.dataframe(matrix, use_container_width=True)
+
+            st.markdown("**Ce qui pèse dans la régression logistique**")
+            coefficients = predictor.get_logistic_coefficients()
+            figure = px.bar(coefficients, x="Coefficient", y="Variable", orientation="h",
+                            color_discrete_sequence=["#805236"])
+            st.plotly_chart(figure, use_container_width=True)
+            st.caption("Coefficients sur variables standardisées : signe positif ou négatif associé à la probabilité prédite. Ce ne sont pas des relations causales.")
+
+            st.markdown("**Importance des variables dans la forêt aléatoire**")
+            st.bar_chart(predictor.get_feature_importances().set_index("Variable"), color="#C49A70")
+            st.caption("Importance par réduction d'impureté ; elle ne prouve pas qu'une variable cause la réussite.")
+
+            st.markdown("**Deux façons de réviser, à budget égal**")
+            paired = sim_df["maitrise_min_adaptative"] - sim_df["maitrise_min_lineaire"]
+            a, b, c = st.columns(3)
+            a.metric("Minimum moyen — linéaire", f"{sim_df['maitrise_min_lineaire'].mean():.1%}")
+            b.metric("Minimum moyen — adaptatif", f"{sim_df['maitrise_min_adaptative'].mean():.1%}")
+            c.metric("Différence moyenne", f"{paired.mean() * 100:+.1f} pts")
+            st.caption(f"Sur {len(paired)} profils simulés : {int((paired > 0).sum())} améliorés, {int((paired < 0).sum())} dégradés, {int((paired == 0).sum())} inchangés.")
+            st.caption("La maîtrise simulée est une variable construite par le simulateur ; cette comparaison dépend de ses hypothèses.")
+            st.download_button("Exporter les métriques du laboratoire", table.to_csv(index=False).encode("utf-8-sig"),
+                               "experience_ml.csv", "text/csv")
