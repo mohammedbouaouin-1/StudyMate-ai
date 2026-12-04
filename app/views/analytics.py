@@ -59,6 +59,17 @@ def render_analytics_view(
     d.metric("À revoir", overview.to_review_count)
     st.caption(f"{overview.total_answers} réponses · {overview.mastered_count} notions plutôt maîtrisées · {overview.in_progress_count} en cours")
 
+    detail = st.radio("Afficher", ["Résultats", "Recommandations", "Laboratoire ML"], horizontal=True)
+    if detail == "Laboratoire ML":
+        render_ml_lab()
+        return
+    if detail == "Résultats":
+        _render_charts(
+            analytics_service.get_score_history_df(document_id=selected_doc_id),
+            analytics_service.get_topic_stats_df(document_id=selected_doc_id),
+        )
+        return
+
     topic_stats = analytics_service.get_topic_stats(document_id=selected_doc_id)
     section_by_topic: dict[int, int | None] = {}
     if selected_doc_id is not None:
@@ -115,15 +126,8 @@ def render_analytics_view(
                     except (LLMError, ValueError) as exc:
                         st.error(str(exc))
 
-    st.divider()
-    history_df = analytics_service.get_score_history_df(document_id=selected_doc_id)
-    topics_df = analytics_service.get_topic_stats_df(document_id=selected_doc_id)
-
-    _render_charts(history_df, topics_df)
     if topic_stats:
         _render_schedule(topic_stats)
-
-    render_ml_lab()
 
 
 def _render_charts(history_df: pd.DataFrame, topics_df: pd.DataFrame) -> None:
