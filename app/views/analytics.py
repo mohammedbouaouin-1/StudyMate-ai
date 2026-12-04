@@ -1,13 +1,10 @@
-import html
 from datetime import UTC, datetime
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
 
 from app.navigation import go_to
 from app.course_labels import document_labels
-from app.styles import priority_pill_html, render_html, render_stat_strip
 from app.views.ml_lab import render_ml_lab
 from src.config import Settings
 from src.models.schemas import TopicStatsSchema
@@ -55,30 +52,12 @@ def render_analytics_view(
     )
 
     overview = analytics_service.get_overview(document_id=selected_doc_id)
-    render_stat_strip(
-        [
-            (
-                "Tentatives",
-                str(overview.attempts_count),
-                f"{overview.total_answers} réponse(s) au total",
-            ),
-            (
-                "Score moyen",
-                f"{overview.average_score:.1f} %" if overview.attempts_count else "—",
-                "Sur le périmètre sélectionné",
-            ),
-            (
-                "Meilleur score",
-                f"{overview.best_score:.1f} %" if overview.attempts_count else "—",
-                "Record personnel",
-            ),
-            (
-                "À revoir",
-                str(overview.to_review_count),
-                f"{overview.mastered_count} acquise(s) · {overview.in_progress_count} en cours",
-            ),
-        ]
-    )
+    a, b, c, d = st.columns(4)
+    a.metric("Tentatives", overview.attempts_count)
+    b.metric("Score moyen", f"{overview.average_score:.1f} %" if overview.attempts_count else "—")
+    c.metric("Meilleur score", f"{overview.best_score:.1f} %" if overview.attempts_count else "—")
+    d.metric("À revoir", overview.to_review_count)
+    st.caption(f"{overview.total_answers} réponses · {overview.mastered_count} notions plutôt maîtrisées · {overview.in_progress_count} en cours")
 
     topic_stats = analytics_service.get_topic_stats(document_id=selected_doc_id)
     section_by_topic: dict[int, int | None] = {}
@@ -98,25 +77,19 @@ def render_analytics_view(
         st.info("Aucune notion disponible pour établir une recommandation.")
     else:
         for idx, rec in enumerate(recommendations, start=1):
-            pill_html = priority_pill_html(rec.priority_score, rec.status)
+            if rec.status == "non_evaluee":
+                status = "À découvrir"
+            elif rec.priority_score >= 0.6:
+                status = "Prioritaire"
+            elif rec.priority_score >= 0.35:
+                status = "À consolider"
+            else:
+                status = "Acquis"
             col_info, col_action = st.columns([3, 1], vertical_alignment="center")
             with col_info:
-                render_html(
-                    f"""
-                    <div class="sm-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
-                            <strong>{idx}. {html.escape(rec.topic_name)}</strong>
-                            <div>
-                                {pill_html}
-                                <span class="sm-pill sm-pill-stone">Niveau : {html.escape(rec.suggested_difficulty)}</span>
-                            </div>
-                        </div>
-                        <div class="sm-meta">
-                            Priorité : {rec.priority_score:.2f} · {html.escape(rec.reason)}
-                        </div>
-                    </div>
-                    """
-                )
+                st.text(f"{idx}. {rec.topic_name}")
+                st.caption(f"{status} · Niveau : {rec.suggested_difficulty} · Priorité : {rec.priority_score:.2f}")
+                st.write(rec.reason)
             with col_action:
                 if selected_doc_id is not None and st.button(
                     "Réviser",
@@ -160,29 +133,7 @@ def _render_charts(history_df: pd.DataFrame, topics_df: pd.DataFrame) -> None:
         if history_df.empty:
             st.info("Aucune tentative enregistrée.")
         else:
-            fig_scores = px.area(
-                history_df,
-                x="started_at",
-                y="score",
-                markers=True,
-                labels={"started_at": "Date", "score": "Score (%)"},
-                range_y=[0, 105],
-                color_discrete_sequence=["#9D762E"],
-            )
-            fig_scores.update_traces(
-                fillcolor="rgba(210, 171, 80, 0.20)",
-                line={"width": 2.5},
-                marker={"size": 7},
-            )
-            fig_scores.update_layout(
-                font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
-                plot_bgcolor="rgba(0,0,0,0)",
-                paper_bgcolor="rgba(0,0,0,0)",
-                yaxis={"gridcolor": "#E6D9BD"},
-                xaxis={"showgrid": False},
-                margin={"l": 10, "r": 10, "t": 15, "b": 10},
-            )
-            st.plotly_chart(fig_scores, use_container_width=True)
+            st.line_chart(history_df, x="started_at", y="score")
 
     with col_right:
         st.subheader("Maîtrise par notion")
@@ -190,29 +141,8 @@ def _render_charts(history_df: pd.DataFrame, topics_df: pd.DataFrame) -> None:
         if evaluated_df.empty:
             st.info("Répondez à au moins un quiz pour afficher les performances par notion.")
         else:
-            fig_topics = px.bar(
-                evaluated_df,
-                x="Taux de réussite (%)",
-                y="Notion",
-                color="Statut",
-                color_discrete_map={
-                    "Plutôt maîtrisée": "#2F6F56",
-                    "En progression": "#D4AA4F",
-                    "À revoir": "#A34737",
-                    "Non évaluée": "#9A9288",
-                },
-                orientation="h",
-                range_x=[0, 100],
-            )
-            fig_topics.update_layout(
-                font={"family": "Manrope, Trebuchet MS, sans-serif", "color": "#352D22"},
-                plot_bgcolor="rgba(0,0,0,0)",
-                paper_bgcolor="rgba(0,0,0,0)",
-                xaxis={"gridcolor": "#E6D9BD"},
-                margin={"l": 10, "r": 10, "t": 15, "b": 10},
-                legend_title_text="",
-            )
-            st.plotly_chart(fig_topics, use_container_width=True)
+            st.bar_chart(evaluated_df, x="Notion", y="Taux de réussite (%)", horizontal=True)
+            st.caption("Les statuts détaillés sont indiqués dans le tableau.")
 
     if not topics_df.empty:
         col_title, col_export = st.columns([3, 1], vertical_alignment="center")
