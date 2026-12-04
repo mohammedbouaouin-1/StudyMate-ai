@@ -1,129 +1,104 @@
-import html
+"""Révision active : afficher, mémoriser puis planifier la prochaine fiche."""
 import random
+from datetime import date
 
 import streamlit as st
 
-from app.styles import render_html
 from src.repository.document_repository import DocumentRepository
-from src.repository.quiz_repository import QuizRepository, StoredQuestion
+from src.repository.flashcard_repository import FlashcardRepository
+from src.repository.quiz_repository import QuizRepository
 
 
 def render_flashcards_view(
     doc_repo: DocumentRepository,
     quiz_repo: QuizRepository,
 ) -> None:
-    documents = doc_repo.list_documents()
+    documents = {doc.id: doc.name for doc in doc_repo.list_documents() if doc.id is not None}
     if not documents:
-        st.info("Importez un cours et générez un quiz pour réviser en mode fiches.")
+        st.info("Importez un cours et générez un quiz pour obtenir vos premières fiches.")
         return
 
-    counts: dict[str, int] = {}
-    for doc in documents:
-        counts[doc.name] = counts.get(doc.name, 0) + 1
-    doc_map = {
-        doc.id: f"#{doc.id} — {doc.name}" if counts[doc.name] > 1 else doc.name
-        for doc in documents
-        if doc.id is not None
-    }
-
-    selected_doc_id = st.selectbox(
-        "Cours à réviser",
-        options=list(doc_map.keys()),
-        format_func=lambda doc_id: doc_map[doc_id],
-        key="flashcards_doc_select",
+    target = st.session_state.pop("flashcard_target_doc", None)
+    doc_ids = list(documents)
+    if target in documents:
+        st.session_state["flashcard_doc"] = target
+    doc_id = st.selectbox(
+        "Cours à réviser", doc_ids, key="flashcard_doc",
+        format_func=lambda identifier: f"#{identifier} — {documents[identifier]}",
     )
+    cards = {question.id: question for question in quiz_repo.get_flashcards_for_document(doc_id)}
 
-    quizzes = quiz_repo.list_quizzes_for_document(selected_doc_id)
-    all_questions: list[StoredQuestion] = []
-    seen_statements: set[str] = set()
-    for quiz in quizzes:
-        for question in quiz_repo.get_quiz_questions(quiz.id):
-            key = question.statement.strip().casefold()
-            if key not in seen_statements:
-                seen_statements.add(key)
-                all_questions.append(question)
-
-    if not all_questions:
-        st.info(
-            "Aucune fiche disponible pour ce cours. Générez d'abord un quiz dans « Générer un quiz »."
-        )
+    if not cards:
+        st.info("Aucune fiche pour ce cours. Générez d'abord un quiz.")
         return
 
-    order_key = f"flashcard_order_{selected_doc_id}"
-    idx_key = f"flashcard_idx_{selected_doc_id}"
-    reveal_key = f"flashcard_reveal_{selected_doc_id}"
+    repository = FlashcardRepository(quiz_repo.db)
+    reviews = repository.get_reviews()
+    today = date.today()
+    due = [qid for qid in cards if qid not in reviews or reviews[qid].due_date <= today]
+    columns = st.columns(3)
+    columns[0].metric("Fiches", len(cards))
+    columns[1].metric("À réviser", len(due))
+    columns[2].metric("Planifiées", len(cards) - len(due))
 
-    question_ids = [q.id for q in all_questions]
-    if order_key not in st.session_state or set(st.session_state[order_key]) != set(question_ids):
-        st.session_state[order_key] = question_ids
-        st.session_state[idx_key] = 0
-        st.session_state[reveal_key] = False
+    mode = st.radio("Mode de révision", ["À réviser aujourd'hui", "Toutes les fiches"], horizontal=True)
+    eligible = due if mode == "À réviser aujourd'hui" else list(cards)
+    if not eligible:
+        st.success("Toutes les fiches sont à jour ! Revenez à leur prochaine échéance.")
+        return
 
-    ordered_ids: list[int] = st.session_state[order_key]
-    by_id = {q.id: q for q in all_questions}
-    current_idx = min(st.session_state.get(idx_key, 0), len(ordered_ids) - 1)
-    card = by_id[ordered_ids[current_idx]]
-    is_revealed = bool(st.session_state.get(reveal_key, False))
+    state_key = f"flashcards_{doc_id}_{mode}"
+    state = st.session_state.setdefault(state_key, {"order": [], "position": 0, "revealed": False})
+    if set(state["order"]) != set(eligible):
+        state["order"] = eligible.copy()
+        state["position"] = 0
+        state["revealed"] = False
 
-    st.progress(
-        (current_idx + 1) / len(ordered_ids),
-        text=f"Fiche {current_idx + 1} sur {len(ordered_ids)}",
-    )
+    order = state["order"]
+    position = min(state["position"], len(order) - 1)
+    card = cards[order[position]]
+    review = reviews.get(card.id)
+    st.progress((position + 1) / len(order), text=f"Fiche {position + 1} sur {len(order)}")
+    with st.container(border=True):
+        st.caption(f"Recto · {card.topic_name} · {card.difficulty}")
+        st.subheader(card.statement)
+        if review:
+            st.caption(f"Prochaine échéance : {review.due_date:%d/%m/%Y}")
+        if state["revealed"]:
+            st.divider()
+            st.caption("Verso · Ce qu’il fallait retrouver")
+            st.subheader(card.correct_answer)
+            st.write(card.explanation)
+            if card.source_excerpt:
+                with st.expander("Extrait du cours"):
+                    st.text(card.source_excerpt)
 
-    answer_block = ""
-    card_cls = "sm-bristol"
-    if is_revealed:
-        card_cls = "sm-bristol sm-bristol-revealed"
-        excerpt_html = (
-            f'<div class="sm-excerpt">Extrait du cours : « {html.escape(card.source_excerpt)} »</div>'
-            if card.source_excerpt
-            else ""
-        )
-        answer_block = (
-            f'<div class="sm-bristol-answer">'
-            f'<div class="sm-bristol-answer-title">Réponse : {html.escape(card.correct_answer)}</div>'
-            f'<div style="color:#3D3832; font-size:0.96rem;">{html.escape(card.explanation)}</div>'
-            f"{excerpt_html}"
-            f"</div>"
-        )
+    previous, reveal, following, shuffle = st.columns(4)
+    if previous.button("Précédente", disabled=position == 0, use_container_width=True):
+        state.update(position=position - 1, revealed=False)
+        st.rerun()
+    if reveal.button("Masquer" if state["revealed"] else "Révéler", type="primary", use_container_width=True):
+        state["revealed"] = not state["revealed"]
+        st.rerun()
+    if following.button("Suivante", disabled=position == len(order) - 1, use_container_width=True):
+        state.update(position=position + 1, revealed=False)
+        st.rerun()
+    if shuffle.button("Mélanger", use_container_width=True):
+        random.shuffle(order)
+        state.update(position=0, revealed=False)
+        st.rerun()
 
-    render_html(
-        f"""
-        <div class="{card_cls}">
-            <div class="sm-bristol-kicker">
-                {html.escape(card.topic_name)} · Niveau {html.escape(card.difficulty)}
-            </div>
-            <div class="sm-bristol-question">{html.escape(card.statement)}</div>
-            {answer_block}
-        </div>
-        """
-    )
+    if state["revealed"]:
+        st.subheader("Qu’aviez-vous en tête avant de retourner la fiche ?")
+        st.caption("Jugez votre souvenir, pas la facilité de lire la réponse. La prochaine échéance en dépend.")
+        options = [("À revoir", 1), ("Difficile", 3), ("Bien retenue", 5)]
+        for column, (label, quality) in zip(st.columns(3), options, strict=True):
+            if column.button(label, key=f"rate_{card.id}_{quality}", use_container_width=True):
+                result = repository.save_rating(card.id, quality, today)
+                state.update(position=min(position + 1, len(order) - 1), revealed=False)
+                st.session_state["flashcard_notice"] = f"Prochaine révision : {result.due_date:%d/%m/%Y}"
+                st.rerun()
 
-    c_prev, c_reveal, c_next, c_shuffle = st.columns([1, 2, 1, 1])
-    with c_prev:
-        if st.button("Précédente", use_container_width=True, disabled=(current_idx == 0)):
-            st.session_state[idx_key] = max(0, current_idx - 1)
-            st.session_state[reveal_key] = False
-            st.rerun()
-    with c_reveal:
-        btn_label = "Masquer la réponse" if is_revealed else "Révéler la réponse"
-        if st.button(btn_label, type="primary", use_container_width=True):
-            st.session_state[reveal_key] = not is_revealed
-            st.rerun()
-    with c_next:
-        if st.button(
-            "Suivante",
-            use_container_width=True,
-            disabled=(current_idx >= len(ordered_ids) - 1),
-        ):
-            st.session_state[idx_key] = min(len(ordered_ids) - 1, current_idx + 1)
-            st.session_state[reveal_key] = False
-            st.rerun()
-    with c_shuffle:
-        if st.button("Mélanger", use_container_width=True):
-            shuffled = list(ordered_ids)
-            random.shuffle(shuffled)
-            st.session_state[order_key] = shuffled
-            st.session_state[idx_key] = 0
-            st.session_state[reveal_key] = False
-            st.rerun()
+    notice = st.session_state.pop("flashcard_notice", None)
+    if notice:
+        st.toast(notice)

@@ -18,7 +18,9 @@ from src.models.schemas import (
     StudySummaryPayload,
 )
 
-PROMPT_VERSION = "v1.1"
+from src.services.llm_prompts import build_quiz_prompt, build_rag_prompt, build_summary_prompt
+
+PROMPT_VERSION = "v1.3"
 TModel = TypeVar("TModel", bound=BaseModel)
 
 
@@ -32,87 +34,6 @@ class LLMConfigurationError(LLMError):
 
 class LLMGenerationError(LLMError):
     pass
-
-
-def build_quiz_prompt(
-    context: str,
-    topics: list[str],
-    num_questions: int,
-    difficulty: DifficultyLevel,
-    question_type: QuestionType,
-    max_context_chars: int = 12000,
-) -> str:
-    trimmed_context = context.strip()[:max_context_chars]
-    topics_list = topics if topics else ["Notion générale"]
-    topics_formatted = "\n".join(f"- {topic}" for topic in topics_list)
-
-    if question_type == "vrai_faux":
-        type_instruction = (
-            'Génère uniquement des questions de type "vrai_faux" avec exactement '
-            '2 choix : ["Vrai", "Faux"].'
-        )
-    else:
-        type_instruction = (
-            'Génère uniquement des questions de type "qcm" avec exactement '
-            "4 choix distincts et une seule bonne réponse."
-        )
-
-    return (
-        "Crée un quiz de révision uniquement à partir de l'extrait de cours ci-dessous.\n\n"
-        "Contraintes :\n"
-        f"1. Génère exactement {num_questions} questions différentes et claires.\n"
-        f"2. {type_instruction}\n"
-        f"3. Niveau demandé : {difficulty}.\n"
-        "4. Ne rien inventer en dehors du texte fourni.\n"
-        "5. `correct_answer` doit être exactement égal à un élément de `choices`.\n"
-        "6. `topic_name` doit être choisi dans la liste des notions autorisées ci-dessous.\n"
-        "7. Ajoute une `explanation` courte et un `source_excerpt` tiré du cours.\n"
-        "8. Réponds en français au format JSON demandé.\n\n"
-        f"Notions autorisées :\n{topics_formatted}\n\n"
-        f'Extrait du cours :\n"""\n{trimmed_context}\n"""\n'
-    )
-
-
-def build_summary_prompt(
-    title: str,
-    context: str,
-    max_context_chars: int = 12000,
-) -> str:
-    trimmed_context = context.strip()[:max_context_chars]
-    return (
-        "Rédige une fiche de synthèse pédagogique claire en français, uniquement à partir "
-        "de l'extrait de cours ci-dessous.\n\n"
-        "Consignes :\n"
-        f"1. Donne un titre synthétique lié à « {title} ».\n"
-        "2. Rédige un résumé global (`overview`) en 3 à 4 phrases.\n"
-        "3. Liste 4 à 7 points essentiels (`key_points`).\n"
-        "4. Extrais 3 à 6 définitions clés (`definitions` avec `term` et `definition`).\n"
-        "5. Mentionne 2 à 4 pièges ou confusions fréquentes (`common_pitfalls`).\n"
-        "6. N'invente aucune information absente du cours.\n\n"
-        f'Extrait du cours :\n"""\n{trimmed_context}\n"""\n'
-    )
-
-
-def build_rag_prompt(
-    question: str,
-    passages: list[tuple[str, str]],
-    max_context_chars: int = 12000,
-) -> str:
-    joined_passages = "\n\n".join(
-        f"[Section : {sec_title}]\n{content.strip()}" for sec_title, content in passages
-    )[:max_context_chars]
-    return (
-        "Tu es un tuteur pédagogique. Réponds à la question de l'étudiant UNIQUEMENT à partir "
-        "des extraits de cours ci-dessous.\n\n"
-        "Consignes :\n"
-        "1. Formule une réponse claire, structurée et pédagogique en français (`answer`).\n"
-        "2. Ajoute une phrase courte à retenir (`key_takeaway`).\n"
-        "3. Liste exactement les titres des sections utilisées dans `citations`.\n"
-        "4. Si les extraits ne permettent pas de répondre, indique-le honnêtement et mets `grounded=false`.\n"
-        "5. Ne jamais inventer de faits absents des extraits.\n\n"
-        f"Question de l'étudiant : {question.strip()}\n\n"
-        f'Extraits retrouvés :\n"""\n{joined_passages}\n"""\n'
-    )
 
 
 class BaseLLMProvider(ABC):
@@ -143,24 +64,10 @@ class BaseLLMProvider(ABC):
         pass
 
 
-class GeminiLLMProvider(BaseLLMProvider):
-    FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
+class StructuredLLMProvider(BaseLLMProvider):
+    """Gemini et Ollama utilisent les mêmes consignes ; seul l'appel réseau diffère."""
 
-    def __init__(
-        self,
-        api_key: str,
-        model_name: str = "gemini-3.8-flash",
-        max_context_chars: int = 12000,
-        max_retries: int = 1,
-    ) -> None:
-        if not api_key or api_key == "your_gemini_api_key_here":
-            raise LLMConfigurationError(
-                "Clé GEMINI_API_KEY manquante dans .env (ou passez LLM_PROVIDER=mock)."
-            )
-        self.api_key = api_key
-        self.model_name = model_name
-        self.max_context_chars = max_context_chars
-        self.max_retries = max_retries
+    max_context_chars: int
 
     def generate_quiz(
         self,
@@ -199,6 +106,30 @@ class GeminiLLMProvider(BaseLLMProvider):
             max_context_chars=self.max_context_chars,
         )
         return self._generate_structured(prompt, RAGAnswerPayload)
+
+    @abstractmethod
+    def _generate_structured(self, prompt: str, schema_cls: type[TModel]) -> TModel:
+        pass
+
+
+class GeminiLLMProvider(StructuredLLMProvider):
+    FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
+
+    def __init__(
+        self,
+        api_key: str,
+        model_name: str = "gemini-3.8-flash",
+        max_context_chars: int = 12000,
+        max_retries: int = 1,
+    ) -> None:
+        if not api_key or api_key == "your_gemini_api_key_here":
+            raise LLMConfigurationError(
+                "Clé GEMINI_API_KEY manquante dans .env (ou passez LLM_PROVIDER=mock)."
+            )
+        self.api_key = api_key
+        self.model_name = model_name
+        self.max_context_chars = max_context_chars
+        self.max_retries = max_retries
 
     def _generate_structured(self, prompt: str, schema_cls: type[TModel]) -> TModel:
         try:
@@ -251,6 +182,8 @@ class GeminiLLMProvider(BaseLLMProvider):
                 except genai_errors.APIError as exc:
                     last_error = exc
                     status_code = getattr(exc, "code", None)
+                    if status_code in (401, 403):
+                        raise LLMConfigurationError("Accès Gemini refusé. Vérifiez la clé API et ses autorisations.") from exc
                     if status_code == 400 and supports_thinking_budget:
                         supports_thinking_budget = False
                         continue
@@ -268,11 +201,11 @@ class GeminiLLMProvider(BaseLLMProvider):
 
         raise LLMGenerationError(
             "Le service Gemini est temporairement indisponible ou trop lent. "
-            f"Réessayez dans quelques secondes. Détail : {last_error}"
+            "Vérifiez le modèle configuré et la connexion, puis réessayez."
         ) from last_error
 
 
-class OllamaLLMProvider(BaseLLMProvider):
+class OllamaLLMProvider(StructuredLLMProvider):
     def __init__(
         self,
         base_url: str = "http://localhost:11434",
@@ -284,44 +217,6 @@ class OllamaLLMProvider(BaseLLMProvider):
         self.model_name = model_name
         self.max_context_chars = max_context_chars
         self.timeout_seconds = timeout_seconds
-
-    def generate_quiz(
-        self,
-        context: str,
-        topics: list[str],
-        num_questions: int = 5,
-        difficulty: DifficultyLevel = "moyen",
-        question_type: QuestionType = "qcm",
-    ) -> GeneratedQuizPayload:
-        prompt = build_quiz_prompt(
-            context=context,
-            topics=topics,
-            num_questions=num_questions,
-            difficulty=difficulty,
-            question_type=question_type,
-            max_context_chars=self.max_context_chars,
-        )
-        return self._generate_structured(prompt, GeneratedQuizPayload)
-
-    def generate_summary(self, title: str, context: str) -> StudySummaryPayload:
-        prompt = build_summary_prompt(
-            title=title,
-            context=context,
-            max_context_chars=self.max_context_chars,
-        )
-        return self._generate_structured(prompt, StudySummaryPayload)
-
-    def answer_question(
-        self,
-        question: str,
-        passages: list[tuple[str, str]],
-    ) -> RAGAnswerPayload:
-        prompt = build_rag_prompt(
-            question=question,
-            passages=passages,
-            max_context_chars=self.max_context_chars,
-        )
-        return self._generate_structured(prompt, RAGAnswerPayload)
 
     def _generate_structured(self, prompt: str, schema_cls: type[TModel]) -> TModel:
         schema_json = json.dumps(schema_cls.model_json_schema(), ensure_ascii=False)
@@ -342,9 +237,9 @@ class OllamaLLMProvider(BaseLLMProvider):
             response.raise_for_status()
             raw_output = response.json().get("response", "")
             return _parse_json_payload(raw_output, schema_cls)
-        except Exception as exc:
+        except (requests.RequestException, ValidationError, ValueError) as exc:
             raise LLMGenerationError(
-                f"Échec de génération avec Ollama ({self.model_name}) : {exc}"
+                "Échec avec Ollama. Vérifiez que le serveur et le modèle sont disponibles."
             ) from exc
 
 

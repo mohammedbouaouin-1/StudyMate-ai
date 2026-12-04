@@ -133,14 +133,23 @@ def test_generate_and_save_quiz_persists_questions_and_topics(tmp_path: Path) ->
     assert all(q.question_type == "vrai_faux" for q in stored_questions)
 
 
-def test_post_validation_normalizes_drifting_topics_and_deduplicates(tmp_path: Path) -> None:
+def test_post_validation_rejects_unknown_topics(tmp_path: Path) -> None:
     doc_repo, quiz_repo, doc_id = _seed_sample_document(tmp_path)
     quiz_service = QuizService(_DriftingTopicLLMProvider(), doc_repo, quiz_repo)
 
-    result = quiz_service.generate_and_save_quiz(document_id=doc_id, num_questions=2)
+    with pytest.raises(ValueError, match="Aucune question valide"):
+        quiz_service.generate_and_save_quiz(document_id=doc_id, num_questions=2)
+    assert quiz_repo.list_quizzes_for_document(doc_id) == []
 
-    assert len(result.questions) == 1
-    # La notion inventée a été ramenée dans le référentiel du document
-    assert result.questions[0].topic_name == "Reseaux de neurones"
-    stored_questions = quiz_repo.get_quiz_questions(result.quiz_id)
-    assert stored_questions[0].topic_id is not None
+
+def test_post_validation_rejects_duplicates_and_wrong_choice_count():
+    valid = GeneratedQuestion(
+        statement="Que calcule la descente de gradient ?",
+        choices=["A", "B", "C", "D"], correct_answer="A",
+        explanation="Explication valide.", topic_name="Gradient",
+    )
+    duplicate = valid.model_copy(update={"statement": "Que calcule la descente de gradient? "})
+    invalid = valid.model_copy(update={"statement": "Autre question ?", "choices": ["A", "B"]})
+    result = QuizService._post_validate_questions([valid, duplicate, invalid], ["Gradient"], "qcm")
+    assert len(result) == 1
+    assert set(result[0].choices) == {"A", "B", "C", "D"}

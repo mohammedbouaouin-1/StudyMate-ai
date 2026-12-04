@@ -137,18 +137,7 @@ class ContentService:
 
                 detected = self._match_heading(stripped)
                 if detected:
-                    if current_title and current_lines:
-                        body = "\n".join(current_lines).strip()
-                        if len(body) >= 30:
-                            sections.append(
-                                ParsedSection(
-                                    title=current_title[:120],
-                                    content=body,
-                                    order_index=len(sections) + 1,
-                                    page_start=start_page,
-                                    page_end=end_page,
-                                )
-                            )
+                    self._append_heading_section(sections, current_title, current_lines, start_page, end_page)
                     current_title = detected
                     current_lines = []
                     start_page = page.page_number
@@ -160,20 +149,23 @@ class ContentService:
                     current_lines.append(stripped)
                     end_page = page.page_number
 
-        if current_title and current_lines:
-            body = "\n".join(current_lines).strip()
-            if len(body) >= 30:
-                sections.append(
-                    ParsedSection(
-                        title=current_title[:120],
-                        content=body,
-                        order_index=len(sections) + 1,
-                        page_start=start_page,
-                        page_end=end_page,
-                    )
-                )
+        self._append_heading_section(sections, current_title, current_lines, start_page, end_page)
 
         return sections if len(sections) >= 2 else []
+
+    @staticmethod
+    def _append_heading_section(
+        sections: list[ParsedSection],
+        title: str | None,
+        lines: list[str],
+        start_page: int | None,
+        end_page: int | None,
+    ) -> None:
+        body = "\n".join(lines).strip()
+        if title and len(body) >= 30:
+            sections.append(
+                ParsedSection(title[:120], body, len(sections) + 1, start_page, end_page)
+            )
 
     def _split_by_chunks(self, full_text: str, page_count: int) -> list[ParsedSection]:
         chunks = self.split_into_chunks(full_text)

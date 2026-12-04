@@ -43,9 +43,9 @@ def test_analytics_overview_and_dataframes(tmp_path: Path) -> None:
 
     answers = {
         questions[0].id: questions[0].correct_answer,
-        questions[1].id: "Mauvaise réponse",
+        questions[1].id: next(c for c in questions[1].choices if c != questions[1].correct_answer),
         questions[2].id: questions[2].correct_answer,
-        questions[3].id: "Mauvaise réponse",
+        questions[3].id: next(c for c in questions[3].choices if c != questions[3].correct_answer),
     }
     quiz_service.submit_attempt(gen.quiz_id, answers, duration_seconds=30.0)
 

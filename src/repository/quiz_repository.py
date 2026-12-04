@@ -148,3 +148,15 @@ class QuizRepository:
             )
             for row in rows
         ]
+
+    def get_flashcards_for_document(self, document_id: int) -> list[StoredQuestion]:
+        """Conserve la première version de chaque fiche pour garder son historique."""
+        cards = []
+        seen = set()
+        for quiz in reversed(self.list_quizzes_for_document(document_id)):
+            for question in self.get_quiz_questions(quiz.id):
+                signature = (question.topic_name.casefold(), question.statement.strip().casefold())
+                if signature not in seen:
+                    cards.append(question)
+                    seen.add(signature)
+        return cards

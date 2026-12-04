@@ -172,7 +172,19 @@ class AnalyticsService:
         attempts_count = len(history_df)
         average_score = round(float(history_df["score"].mean()), 1) if attempts_count else 0.0
         best_score = round(float(history_df["score"].max()), 1) if attempts_count else 0.0
-        total_answers = sum(item.attempts_count for item in topic_stats)
+        # Les réponses sans notion associée font aussi partie de l'historique.
+        query = """
+            SELECT COUNT(a.id)
+            FROM answers a
+            JOIN attempts t ON t.id = a.attempt_id
+            JOIN quizzes q ON q.id = t.quiz_id
+        """
+        params = ()
+        if document_id is not None:
+            query += " WHERE q.document_id = ?"
+            params = (document_id,)
+        with self.db.connect() as conn:
+            total_answers = int(conn.execute(query, params).fetchone()[0])
 
         return PerformanceOverview(
             attempts_count=attempts_count,

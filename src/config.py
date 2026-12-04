@@ -40,7 +40,7 @@ def _get_env_or_secret(key: str, default: str) -> str:
 
 
 def get_settings() -> Settings:
-    load_dotenv(PROJECT_ROOT / ".env", override=True)
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
     settings = Settings(
         llm_provider=_get_env_or_secret("LLM_PROVIDER", "mock"),
         gemini_api_key=_get_env_or_secret("GEMINI_API_KEY", ""),

@@ -1,79 +1,91 @@
-# StudyMate AI
+# StudyMate AI — Carnet solaire
 
-Assistant de révision qui transforme des supports de cours (PDF, TXT, Markdown) en quiz corrigés, suit la progression par notion et recommande les prochaines révisions.
+Un carnet d'apprentissage numérique qui transforme les cours en questions, conserve les erreurs et aide à organiser les prochaines révisions. Projet étudiant en Python, Streamlit et SQLite.
 
-## Organisation du projet
+## Démarrer sur Windows
 
-```text
-studymate/
-├── app/
-│   ├── main.py                         # Point d'entrée Streamlit & navigation
-│   ├── styles.py                       # Thème éditorial & composants HTML/CSS
-│   └── views/
-│       ├── dashboard.py                # Accueil & priorités du jour
-│       ├── courses.py                  # Import, sections, notions & fiches de synthèse
-│       ├── tutor.py                    # Tuteur IA (RAG TF-IDF local)
-│       ├── quiz.py                     # Génération, passation et correction
-│       ├── flashcards.py               # Fiches Bristol recto / verso
-│       └── analytics.py                # Statistiques, planning SM-2 et benchmark ML
-├── src/
-│   ├── config.py                       # Variables d'environnement (.env)
-│   ├── models/
-│   │   └── schemas.py                  # Schémas Pydantic
-│   ├── repository/
-│   │   ├── database.py                 # Schéma SQLite et connexion
-│   │   ├── document_repository.py      # CRUD documents, sections et notions
-│   │   ├── quiz_repository.py          # Persistance des quiz et questions
-│   │   └── attempt_repository.py       # Persistance des tentatives et réponses
-│   ├── services/
-│   │   ├── document_service.py         # Extraction PDF / texte (PyMuPDF)
-│   │   ├── content_service.py          # Découpage en sections et notions
-│   │   ├── retrieval_service.py        # Recherche sémantique TF-IDF + cosinus
-│   │   ├── llm_service.py              # Appels LLM (Gemini, Ollama, Mock)
-│   │   ├── quiz_service.py             # Génération, validation et correction
-│   │   ├── analytics_service.py        # Statistiques et DataFrames Pandas
-│   │   ├── recommendation_service.py   # Moteur de recommandation à règles
-│   │   └── spaced_repetition.py        # Planification SM-2
-│   └── ml/
-│       ├── simulator.py                # Simulation de révisions (linéaire vs adaptatif)
-│       └── model.py                    # Comparaison Scikit-learn & feature importance
-├── notebooks/
-│   └── evaluation_ml.ipynb             # Expérimentation et graphiques comparatifs
-├── data/
-│   └── sample_course.md                # Cours de test prêt à importer
-├── tests/                              # Suite de tests pytest
-├── requirements.txt
-└── .env.example
-```
-
-## Installation (Windows / PowerShell)
+Python 3.12 est la version utilisée par les tests automatiques.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
+python -m streamlit run app/main.py
 ```
 
-Pour utiliser **Google Gemini**, éditez `.env` :
+Le mode `mock` fonctionne sans clé API pour essayer l'interface. Pour utiliser Gemini, renseignez `LLM_PROVIDER=gemini`, `GEMINI_API_KEY` et un modèle disponible dans `.env`. Ollama est également pris en charge. Ne publiez jamais vos clés API ni vos cours privés.
 
-```env
-LLM_PROVIDER=gemini
-GEMINI_API_KEY=votre_cle_api
-GEMINI_MODEL=gemini-3.8-flash
+## Identité visuelle : Carnet solaire
+
+L’interface utilise exclusivement les widgets natifs de Streamlit. Les couleurs crème, jaune miel et encre sont définies dans `.streamlit/config.toml`. Aucun CSS personnalisé, HTML injecté ou chargement de police externe.
+
+Le menu comporte six espaces principaux et un accès aux paramètres. Les sous-pages ne sont affichées que dans leur espace. L’accueil présente trois indicateurs et au maximum trois activités prioritaires. Les objectifs d’examen (date et minutes par cours) sont conservés dans SQLite. L'adaptation de la mise en page est gérée par Streamlit.
+
+## Un tour du carnet
+
+- **Accueil** : objectifs d'examen et programme quotidien indicatif.
+- **Mes cours** : import PDF texte, TXT et Markdown, recherche, annotations et synthèses.
+- **Tuteur IA** : recherche TF-IDF dans le cours et réponse à partir des passages retrouvés.
+- **S’entraîner** : quiz, examen blanc chronométré sur les questions disponibles, réponse libre et retour IA facultatif. Les examens blancs sont temporaires et ne modifient pas les statistiques.
+- **Fiches et carnet d'erreurs** : rappel actif, historique des erreurs, échéances SM-2.
+- **Rendez-vous et planning** : séances indicatives de 5, 10 ou 20 minutes et vue hebdomadaire.
+- **Fil des connaissances** : exploration des chapitres et notions avec sections dépliables.
+- **Ma progression** : résultats, bilan des sept derniers jours et laboratoire sur profils simulés, accessibles séparément.
+
+## Organisation
+
+```text
+StudyMate-ai/
+├── app/
+│   ├── main.py                  # Démarrage et page active
+│   ├── navigation.py            # Menu et titres
+│   ├── course_labels.py         # Noms de cours affichés
+│   └── views/                   # Interfaces des fonctionnalités
+│       ├── dashboard.py
+│       ├── courses.py
+│       ├── course_summary.py
+│       ├── tutor.py
+│       ├── quiz.py
+│       ├── quiz_runner.py
+│       ├── flashcards.py
+│       ├── mistakes.py
+│       ├── revision_session.py
+│       ├── planning.py
+│       ├── knowledge_map.py
+│       ├── analytics.py
+│       ├── ml_lab.py
+│       ├── exam.py
+│       ├── written_practice.py
+│       ├── weekly_review.py
+│       └── settings.py
+├── .streamlit/config.toml      # Thème natif
+├── src/
+│   ├── config.py
+│   ├── models/                 # Schémas de données
+│   ├── repository/             # Requêtes SQLite
+│   ├── services/               # Logique métier et IA
+│   └── ml/                     # Simulation et modèles
+├── scripts/                    # Évaluations reproductibles
+├── notebooks/                  # Expérimentation
+├── tests/
+├── data/sample_course.md
+├── requirements.txt
+└── .env.example
 ```
 
-Pour tester sans clé API, laissez `LLM_PROVIDER=mock`.
+La validation repose sur les tests Python et les bancs d’évaluation RAG et ML. Sur la version fonctionnelle de référence, 91 tests Python ont réussi. Les appels IA réels restent à vérifier.
 
-## Utilisation
+## Vérifier le projet
 
 ```powershell
-# Lancer l'application Streamlit
-streamlit run app/main.py
-
-# Lancer les tests
-pytest -v
-
-# Vérifier le style du code
-ruff check src app tests
+python -m pytest -q
+python -m scripts.evaluate_retrieval
+python -m scripts.evaluate_ml
 ```
+
+GitHub Actions exécute les tests et les bancs d'essai. Les tests automatisés de Streamlit ne remplacent pas la vérification visuelle dans un navigateur.
+
+## Limites à connaître
+
+La recherche TF-IDF est lexicale ; un extrait retrouvé ne garantit pas l'exactitude d'une réponse générée. Le mode mock est fictif. Les expériences ML utilisent des étudiants simulés et ne prouvent pas l'efficacité pédagogique sur de vrais étudiants. Le projet stocke les données localement et reste conçu pour un seul utilisateur.

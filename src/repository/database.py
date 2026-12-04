@@ -84,6 +84,43 @@ CREATE TABLE IF NOT EXISTS answers (
     FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
 );
 
+-- Index des clés étrangères utilisées dans les jointures et suppressions.
+CREATE INDEX IF NOT EXISTS idx_sections_document ON sections(document_id);
+CREATE INDEX IF NOT EXISTS idx_topics_section ON topics(section_id);
+CREATE INDEX IF NOT EXISTS idx_quizzes_document ON quizzes(document_id);
+CREATE INDEX IF NOT EXISTS idx_quizzes_section ON quizzes(section_id);
+CREATE INDEX IF NOT EXISTS idx_questions_quiz ON questions(quiz_id);
+CREATE INDEX IF NOT EXISTS idx_questions_topic ON questions(topic_id);
+CREATE INDEX IF NOT EXISTS idx_questions_section ON questions(section_id);
+CREATE INDEX IF NOT EXISTS idx_attempts_quiz ON attempts(quiz_id);
+CREATE INDEX IF NOT EXISTS idx_answers_attempt ON answers(attempt_id);
+CREATE INDEX IF NOT EXISTS idx_answers_question ON answers(question_id);
+
+CREATE TABLE IF NOT EXISTS flashcard_reviews (
+    question_id INTEGER PRIMARY KEY,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    due_date TEXT NOT NULL,
+    FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS section_notes (
+    section_id INTEGER PRIMARY KEY,
+    content TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (section_id) REFERENCES sections(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS study_goals (
+    document_id INTEGER PRIMARY KEY,
+    exam_date TEXT NOT NULL,
+    daily_minutes INTEGER NOT NULL CHECK (daily_minutes BETWEEN 5 AND 120),
+    FOREIGN KEY (document_id) REFERENCES documents(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_answers_question_latest ON answers(question_id, id DESC);
+
 CREATE VIEW IF NOT EXISTS topic_stats AS
 SELECT
     t.id AS topic_id,
@@ -109,7 +146,7 @@ class Database:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
 
     def connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path)
+        conn = sqlite3.connect(self.db_path, timeout=15)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
         return conn

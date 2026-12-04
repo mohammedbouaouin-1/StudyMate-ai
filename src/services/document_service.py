@@ -1,3 +1,4 @@
+import hashlib
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -57,9 +58,30 @@ class DocumentService:
         self.max_file_size_bytes = max_file_size_mb * 1024 * 1024
         self.upload_dir.mkdir(parents=True, exist_ok=True)
 
+    def find_duplicate(self, data: bytes, documents) -> int | None:
+        """Compare les fichiers importés par contenu, même si leur nom a changé."""
+        self._validate_size(len(data))
+        fingerprint = hashlib.sha256(data).digest()
+        root = self.upload_dir.resolve()
+        for document in documents:
+            try:
+                path = Path(document.local_path).resolve()
+                if not path.is_relative_to(root) or not path.is_file():
+                    continue
+                if path.stat().st_size != len(data):
+                    continue
+                with path.open("rb") as source:
+                    if hashlib.file_digest(source, "sha256").digest() == fingerprint:
+                        return document.id
+            except OSError:
+                continue
+        return None
+
     def save_uploaded_bytes(self, filename: str, data: bytes) -> Path:
         self._validate_filename(filename)
         self._validate_size(len(data))
+        if Path(filename).suffix.lower() == ".pdf" and b"%PDF-" not in data[:1024]:
+            raise DocumentValidationError("Ce fichier ne semble pas être un PDF valide.")
 
         safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", Path(filename).stem).strip("_") or "document"
         extension = Path(filename).suffix.lower()
@@ -134,7 +156,7 @@ class DocumentService:
                     raw_text = page.get_text("text") or ""
                     pages.append(PageContent(page_number=index, text=self.clean_text(raw_text)))
         except Exception as exc:
-            raise UnreadableDocumentError(f"Impossible de lire le PDF : {exc}") from exc
+            raise UnreadableDocumentError("Impossible de lire ce PDF. Il est peut-être protégé ou endommagé.") from exc
 
         return pages, toc
 
