@@ -12,6 +12,7 @@ from app.views.analytics import render_analytics_view
 from app.views.courses import render_courses_view
 from app.views.dashboard import render_dashboard_view
 from app.views.flashcards import render_flashcards_view
+from app.views.mistakes import render_mistakes_view
 from app.views.planning import render_planning_view
 from app.views.quiz import render_quiz_generator, render_quiz_runner
 from app.views.settings import render_settings_view
@@ -20,6 +21,7 @@ from src.config import Settings, get_settings
 from src.repository.attempt_repository import AttemptRepository
 from src.repository.database import Database
 from src.repository.document_repository import DocumentRepository
+from src.repository.notebook_repository import NotebookRepository
 from src.repository.quiz_repository import QuizRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.content_service import ContentService
@@ -58,6 +60,11 @@ PAGES: dict[str, tuple[str, str, str]] = {
         "Cartes de poche",
         "Les fiches à retourner",
         "Essayez de retrouver la réponse avant de retourner la fiche.",
+    ),
+    "Carnet d’erreurs": (
+        "Les ratures utiles",
+        "Ce que mes erreurs m’apprennent",
+        "Reprenez une réponse qui vous a échappé, puis tentez de la retrouver sans aide.",
     ),
     "Planning": (
         "Organisation",
@@ -158,6 +165,8 @@ def main() -> None:
         render_quiz_runner(settings, doc_repo, quiz_repo, attempt_repo)
     elif current_page == "Fiches de révision":
         render_flashcards_view(doc_repo, quiz_repo)
+    elif current_page == "Carnet d’erreurs":
+        render_mistakes_view(NotebookRepository(db))
     elif current_page == "Planning":
         render_planning_view(doc_repo, quiz_repo, analytics_service)
     elif current_page == "Suivi & ML":
