@@ -4,7 +4,6 @@ import sqlite3
 
 import streamlit as st
 
-from app.styles import render_question
 from src.repository.document_repository import DocumentRepository
 from src.repository.flashcard_repository import FlashcardRepository
 from src.repository.notebook_repository import NotebookRepository
@@ -85,11 +84,11 @@ def render_revision_session(
     with st.container(border=True):
         st.caption(f"Fiche {position + 1} · {step.course_name} · {card.topic_name}")
         st.caption(step.reason)
-        render_question(card.statement)
+        st.subheader(card.statement)
         if session["revealed"]:
             st.divider()
             st.caption("Ce qu'il fallait retrouver")
-            render_question(card.correct_answer)
+            st.subheader(card.correct_answer)
             st.write(card.explanation)
             if card.source_excerpt:
                 with st.expander("Retour au passage du cours"):
