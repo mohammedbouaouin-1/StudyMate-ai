@@ -4,6 +4,7 @@ import html
 import plotly.graph_objects as go
 import streamlit as st
 
+from app.navigation import go_to
 from src.repository.document_repository import DocumentRepository
 from src.services.analytics_service import AnalyticsService
 from src.services.knowledge_map import STATUS_LABELS, build_knowledge_map
@@ -85,6 +86,5 @@ def render_knowledge_map(doc_repo: DocumentRepository, analytics: AnalyticsServi
                     result.attempts_count if result else 0, result.success_rate if result else 0.0
                 ),
             }
-            st.session_state["current_page"] = "Générer un quiz"
-            st.rerun()
+            go_to("Générer un quiz")
     st.caption("Les liens indiquent l'appartenance à un chapitre, jamais une relation de causalité ou de prérequis supposée.")
